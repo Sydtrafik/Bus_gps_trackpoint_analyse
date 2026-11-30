@@ -134,16 +134,14 @@ Værktøjsmappens rod har kun det, brugeren selv rører. Alt andet ligger i `vej
 | `program\` | `skabeloner\` | `config.yaml` (den fulde config med guide: UDFYLD / KAN SLETTES / RØR IKKE, og eksempler), `koer_analyse.bat` (kører trinene med en menu), `ny_analyse.py`, `tjek_config.py` (tjekker config'en før kørsel) og `forbered.py` (stoppesteder pr. retning med forslag, fundne stoppesteder, `kontrolkort.html`, og `resultat\config_beregnet.yaml` med bump-vinduer ud fra `radius_m`). `config.yaml` og `koer_analyse.bat` kopieres ind i analysemappen af `ny_analyse.bat`; ret dem ikke her. |
 | `program\` | `analyse_v2.3.py` | Hovedværktøjet. Læser HAFAS-eksporten og config og skriver resultater. Læser store filer i bidder. Læser andre kolonnenavne via `kolonner:` (afsnit 5c). |
 | `program\` | `analyse_v2.2.py` | Forrige version: samme resultater uden `kolonner:`. Bliver i pakken som reference. |
-| `program\` | `analyse_v2.1.py` | Forrige version med samme resultater; holder hele `Details.csv` i hukommelsen. Bliver i pakken som reference (afsnit 11). |
 | `program\` | `komfort_v1.1.py` | Komfort-trin for en eller flere strækninger. Læser `segmenter.csv` fra hovedværktøjet. Bruger `komfort_v1.0.py` til beregningen. |
 | `program\` | `komfort_v1.0.py` | Komfort-beregningen for én strækning. Den er verificeret og rettes ikke (afsnit 11), derfor er v1.1 en tynd indpakning om den og ikke en erstatning; begge skal være der. |
 | `program\` | `turtabel_v1.2.py` | Turtabel-trin: én række pr. tur (køretid pr. stykke, tidspunkt pr. punkt, time, ugedag, rute) og et overblik pr. time og periode. Ændrer ingen beregning. Læser rute og planlagt turnummer via `kolonner:`. Forrige version: `turtabel.py` (v1.1, samme output uden `kolonner:`). |
 | `program\` | `zonetid.py` | Zonetid-trin: ekstra køretid fordelt på elementer og øvrig strækning, med interval. |
 | `program\` | `lav_konklusion.py`, `lav_konklusioner_html.py`, `lav_vejkort.py` | Konklusionsfil med rapportens nøgletal (fra `rapportdata.json` eller kryds-`overblik.csv`), vejkort pr. analyse fra OpenStreetMap (`analyser\kort\`) og oversigten over alle filer i `analyser\` (`nationale_analysekonklusioner.md`/`.html`); trin 10. |
 | `program\` | `rapport\lav_rapportdata_v1.3.py` (forrige: `lav_rapportdata_v1.2.py`), `standsning_v1.0.py` | Samler `result.csv`, `komfort.csv`, `segmenter.csv`, `turtabel.csv`, `zonetid.json` og config til én `rapportdata.json`, også pr. dagtype, rute og time. Bruges af `koer_analyse.bat`. |
-| `program\` | `rapport\lav_rapportdata.py` | Forrige version (v1.1, uden valg for dage, rute og time); samme tal i standardvalget. Bliver i pakken (afsnit 11) og bruges af analysemapper med en ældre `koer_analyse.bat`. |
 | `program\` | `rapport\lav_kryds_rapport.py`, `rapport\kryds_skabelon.html` | Kryds-rapport: køretid pr. stykke over døgnet, pr. rute og pr. planlagt tur, ud fra `turtabel.csv`. Én selvstændig HTML-fil. |
-| `program\` | `rapport\byg_rapport.py`, `rapport\skabelon_v1.2.html`, `rapport\skabelon.html` | Sætter `rapportdata.json` ind i skabelonen: én selvstændig HTML-fil. Skabelonen vælges efter datafilens version (v1.3 → `skabelon_v1.3.html`, v1.2 → `skabelon_v1.2.html`, v1.1 → `skabelon.html`). |
+| `program\` | `rapport\byg_rapport.py`, `rapport\skabelon_v1.2.html` | Sætter `rapportdata.json` ind i skabelonen: én selvstændig HTML-fil. Skabelonen vælges efter datafilens version (v1.3 → `skabelon_v1.3.html`, v1.2 → `skabelon_v1.2.html`; ældre rapportdata giver en dansk fejl). |
 | `program\` | `rapport\vendor\` | ECharts (Apache-2.0) med licensfiler. Indlejres i rapporten. |
 | `program\` | `vejkort.js`, `vejkort.css` | Vejkort som SVG ud fra OpenStreetMap-data (zoom, træk, fast tekststørrelse); bruges af rapporten og `nationale_analysekonklusioner.html`. |
 | `program\` | `config_eksempel.yaml` | Kommenteret fuld config med alle parametre (flere strækninger, alle indstillinger). |
@@ -309,10 +307,10 @@ Den har desuden en strækningsvælger (ved flere strækninger), retningsknapper,
 **Rapporttype:** rapporten er en **præsentationsrapport med få fund og lidt interaktion**, ikke en datarapport: få valgknapper, ingen tabeller med rådata, titler der siger, hvad grafen viser, og fundet i en beregnet linje. Vælg budskabet først ([formidling_og_grafik.md](../vejledning/formidling_og_grafik.md), afsnit 1). Titlen siger, hvad og hvor der er målt; et fund (fx "Køretiden steg 12 s") står først i titlen, når tallene er verificeret (AGENTS.md, "Sådan verificerer du"). `byg_rapport.py` advarer, hvis titlen stadig er en pladsholder.
 
 **Tilpas rapporten:**
-- **Farver og skrift:** CSS-variablerne øverst i `rapport\skabelon.html` (`:root`). Kør `byg_rapport.py` igen. Graferne og kortet læser de samme variabler. Tekst skal have mindst 4,5:1 kontrast mod baggrunden og datamærker mindst 3:1 ([formidling_og_grafik.md](../vejledning/formidling_og_grafik.md), afsnit 8); rapporten skriver en advarsel i browserens konsol, hvis en farve er for svag.
+- **Farver og skrift:** CSS-variablerne øverst i `rapport\skabelon_v1.3.html` (`:root`). Kør `byg_rapport.py` igen. Graferne og kortet læser de samme variabler. Tekst skal have mindst 4,5:1 kontrast mod baggrunden og datamærker mindst 3:1 ([formidling_og_grafik.md](../vejledning/formidling_og_grafik.md), afsnit 8); rapporten skriver en advarsel i browserens konsol, hvis en farve er for svag.
 - **Tekster:** sektionen `rapport:` i config (titel, undertitel, retningsnavne, stoppesteder pr. kørselsretning, forbehold, kilde, afsender, udtræksdato, `maalenoter`). Mangler en tekst, bruges en neutral standardtekst.
 - **Kort (valgfrit, slået fra som standard):** `rapport.kort: true` giver et vejkort med veje, bygninger, fodgængerfelter og stoppesteder fra OpenStreetMap, strækningerne, elementerne og stoppestederne fra config. `byg_rapport.py` henter kortdata én gang via Overpass API til `vejkort.json` ved siden af `rapportdata.json` (igen kun, hvis punkterne ligger uden for kortet); rapporten virker derefter uden internet, og der hentes ingen kortfliser. Fejler hentningen, viser kortet kun punkterne. `--uden-kort` springer hentningen over. Kildeangivelse står under kortet. Intet token kræves.
-- **Egen skabelon:** kopiér `skabelon.html` og brug `--skabelon`. De fem mærker i filen skal bevares (se [AGENTS.md](../AGENTS.md)).
+- **Egen skabelon:** kopiér `skabelon_v1.3.html` og brug `--skabelon`. De fem mærker i filen skal bevares (se [AGENTS.md](../AGENTS.md)).
 - Vælg først rapporttype og budskab, og skriv teksten efter [formidling_og_grafik.md](../vejledning/formidling_og_grafik.md) og afsnit 5 i [metode_og_rapportering.md](../vejledning/metode_og_rapportering.md). Komfort er **passagerkomfort i kørslen på hele strækningen** (opbremsning og acceleration langs vejen), ikke stødet over selve bumpet.
 - **Stoppesteder** har én position pr. side af vejen, altså pr. kørselsretning. Angiv hvert stop med `retning` (1 eller 2) under `rapport.stoppesteder`. Fartprofilen og kortet viser dem pr. retning, og retningsknapperne vælger de rigtige. De bruges også til standsning ved stop (højst 40 m fra stoppestedet).
 
@@ -488,7 +486,7 @@ rapport:                        # alt valgfrit
   periode_navn: "Perioden"  # navn, når der kun er én periode
   afsender: "..."           # vises i fodnoten
   udtraekdato: "11-11-2026" # vises i fodnoten (ellers kun byggedato)
-  min_ture: 5               # kun skabelon.html (v1.1): færre ture i en gruppe vises som "-"; v1.2 og v1.3 viser alt og markerer under 20 ture
+  min_ture: 5               # kun rapportdata v1.1 (fjernet i 1.14.0); v1.2 og v1.3 viser alt og markerer under 20 ture
   vej:                      # "Om strækningen" (v1.2 og v1.3); mangler et felt, skriver rapporten "ikke oplyst i config"
     vejtype: "Almindelig vej i boligområde"
     hastighed: "50 → 40 km/t"
@@ -683,15 +681,15 @@ Sæson og andre forskelle mellem perioderne er ikke en begrænsning ved værktø
 
 ```powershell
 $env:PYTHONUTF8 = "1"
-python -m pytest "$V\tests" -q                  # 145 tests (kræver pytest)
+python -m pytest "$V\tests" -q                  # 139 tests (kræver pytest)
 # eller uden pytest, én fil ad gangen:
-python "$V\tests\test_v2.py"                   # 11 tests (mod analyse_v2.2.py)
+python "$V\tests\test_v2.py"                   # 11 tests (mod analyse_v2.3.py)
 python "$V\tests\test_komfort.py"              # 13 tests (komfort_v1.0)
 python "$V\tests\test_komfort_v11.py"          # 4 tests: flere strækninger, samme resultat som v1.0 ved én
 python "$V\tests\test_zonetid.py"              # 11 tests: kendt fart -> kendt zonetid, interval, én periode, to strækninger
 python "$V\tests\test_turtabel.py"             # 6 tests: kendte tider -> turtabel, udvalg, percentiler, kontrol, én periode
 python "$V\tests\test_kryds_rapport.py"        # 3 tests: kendte køretider -> tal pr. rute, time og planlagt tur; ingen tur-id i HTML
-python "$V\tests\test_rapport.py"              # 12 tests: syntetisk datasæt -> rapportdata -> HTML uden JS-fejl, én periode, to strækninger, stop pr. retning, kontrast
+python "$V\tests\test_rapport.py"              # 6 tests: byg_rapport med rapportdata v1.3 (mærker, kort, afvist skabelon, advarsler), ingen tur-id, browser med to strækninger
 python "$V\tests\test_rapport_v13.py"          # 9 tests: standsning ved stop (kendt positiv og negativ), "i alt" = v1.2, drift rundet ned, total-række, konklusionsfeltet, browser, vej ved to strækninger
 python "$V\tests\test_rapport_v12.py"          # 6 tests: v1.2 = v1.1 i standardvalget; kendte tal pr. time, dagtype og rute; fravalg; museklik på en time
 python "$V\tests\test_konklusioner_html.py"     # 7 tests: konklusionsfilerne tjekkes (ugyldige afvises), html og md laves igen, browsertest
@@ -700,7 +698,7 @@ python "$V\tests\test_vejkort.py"              # 4 tests: OSM-udtræk (uden net)
 python "$V\tests\test_kolonnemapping.py"       # 14 tests: omdøbte kolonner + kolonner: = samme output (analyse_v2.3, turtabel_v1.2, forbered); manglende, forkerte og ukendte navne giver dansk besked (også tjek_config)
 ```
 
-Hver linje skrives `PASS`/`OK`, og til sidst står antallet bestået; exit-kode 0 = alle bestået. `test_rapport.py` indeholder en browsertest (Edge eller Chromium via `playwright`); uden `playwright` springes den over med besked, og de øvrige tests kører. `ANALYSE_FILE` kan sættes til en anden version af hovedværktøjet (standard `analyse_v2.2.py`; `set ANALYSE_FILE=analyse_v2.1.py` tester den forrige).
+Hver linje skrives `PASS`/`OK`, og til sidst står antallet bestået; exit-kode 0 = alle bestået. `test_rapport.py` indeholder en browsertest (Edge eller Chromium via `playwright`); uden `playwright` springes den over med besked, og de øvrige tests kører. `ANALYSE_FILE` kan sættes til en anden version af hovedværktøjet (standard `analyse_v2.3.py`; `set ANALYSE_FILE=analyse_v2.2.py` tester den forrige).
 
 Nye tests skal følge samme mønster: byg en lille konstrueret tur (se `tests\syntetisk.py`), kør og sammenlign med et tal, du kan regne i hånden.
 
@@ -724,7 +722,7 @@ Pakken deles som repo på GitHub, og flere kan forbedre den samtidig. Git holder
 
 1. **Version:** filen `program\VERSION` har pakkens version `MAJOR.MINOR.PATCH`. **MAJOR**: ændrer tal i resultaterne eller config-formatet. **MINOR**: ny funktion, fil, kilde eller tegning, der ikke ændrer eksisterende tal. **PATCH**: rettelser i tekst, dokumentation eller tegninger.
 2. **Hver ændring** får en linje øverst under `## [Ikke udgivet]` i [CHANGELOG.md](CHANGELOG.md): dato, hvem (organisation, evt. navn eller GitHub-brugernavn), hvad og hvorfor, og hvilke filer. Én linje pr. ændring.
-3. **Ret ikke beregningsfiler** (`analyse_v2.x.py`, `komfort_v1.x.py`, `zonetid.py` og rapportens beregning). En ændret beregning er en ny fil med nyt filversionsnummer (fx `analyse_v2.3.py`), som afstemmes mod den gamle (AGENTS.md). Så kan ændringer fra flere brugere lægges sammen uden at overskrive hinanden.
+3. **Ret ikke beregningsfiler** (`analyse_v2.x.py`, `komfort_v1.x.py`, `zonetid.py` og rapportens beregning). En ændret beregning er en ny fil med nyt filversionsnummer (fx `analyse_v2.4.py`), som afstemmes mod den gamle (AGENTS.md). Så kan ændringer fra flere brugere lægges sammen uden at overskrive hinanden. Kun den nuværende og den forrige version af hver fil bliver i værktøjet; når en ny kommer, fjernes den, der så er to versioner gammel. Ældre versioner ligger i zip-filen under [Releases](https://github.com/Sydtrafik/Bus_gps_trackpoint_analyse/releases) (og som git-tag `v*`). 1.14.0 fjernede `analyse_v2.1.py`, `rapport\lav_rapportdata.py` (v1.1) og `rapport\skabelon.html`.
 4. **Når du deler en ændring:** lav en pull request mod repoet med din CHANGELOG-linje under `[Ikke udgivet]` (bruger du ikke git, så opret et issue, der beskriver ændringen). Når ændringen kommer på `main`, udgiver vedligeholderen den med det samme: linjerne flyttes til et nyt afsnit `## [X.Y.Z] - ÅÅÅÅ-MM-DD - organisation`, `program\VERSION` rettes, og versionen får et git-tag `vX.Y.Z` og en GitHub Release. Så er zip-filen under Releases altid den nyeste udgave, og `[Ikke udgivet]` er tom på `main`.
 5. **Når der kommer en ny udgave:** hent den med `git pull`, eller hent den som zip fra GitHub og erstat hele værktøjsmappen (dine analyser ligger uden for den og røres ikke). Har du selv rettet filer, viser `git status` og `git diff` hvilke, og git fletter dem. Læs CHANGELOG. Står git fast (samme linjer rettet begge steder):
    - Tag den nye som udgangspunkt, indsæt din ændring, og skriv i CHANGELOG under `[Ikke udgivet]`: "flettet fra X.Y.Z (navn)".

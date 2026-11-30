@@ -3,13 +3,13 @@
 lav_rapportdata_v1.2.py - samler resultaterne til én rapportdata.json med synlige valg for dage, rute og time.
 byg_rapport.py sætter filen ind i skabelon_v1.2.html.
 
-Forskel fra lav_rapportdata.py (v1.1, beholdt uændret): tallene regnes også for andre dage, pr. rute og pr. time, så
+Forskel fra lav_rapportdata.py (v1.1; fjernet fra repoet i 1.14.0, dens hjælpefunktioner står nu uændret herunder): tallene regnes også for andre dage, pr. rute og pr. time, så
 rapporten kan vise datagrundlaget og lade læseren vælge. Med standardvalget (dagtypen fra udvalg: i config, alle ruter,
-alle timer) er nøgletal, fordeling, fartprofil, drift og zonetid de samme som i v1.1. Genbruger v1.1's funktioner
+alle timer) er nøgletal, fordeling, fartprofil, drift og zonetid de samme som i v1.1. Bruger v1.1's funktioner (nu kopieret herind)
 (køretidskolonne, fart pr. tur) og zonetid.py's udvalg.
 
 Input:  som v1.1 (output-mapperne for A og evt. B: result.csv, komfort*.csv, segmenter.csv; zonetid.json) plus
-        turtabel.csv fra turtabel.py v1.1+ (dagtype, rute, planlagt turnummer og time pr. tur, fra HAFAS-eksporten).
+        turtabel.csv fra turtabel_v1.2.py eller turtabel.py v1.1 (dagtype, rute, planlagt turnummer og time pr. tur, fra HAFAS-eksporten).
 Config: som v1.1, og valgfrit rapport.vej: vejtype, hastighed, bumptype, andre_foranstaltninger (tekst, som brugeren
         skriver; vises i "Om strækningen").
 Output: rapportdata.json. Kun aggregerede tal (medianer, andele, antal) og tekster: ingen tur-id, ingen positioner pr.
@@ -32,7 +32,7 @@ Tabeller (felterne Dag, Rute, Time angiver valget; Time = -1 er alle timer):
   fravalg     additive antal ture i analysen og fravalgte pr. Periode x Retning x Dagtype x Rute x Time
   zonetid, foelsomhed   som v1.1 (standardvalget; zonetid.py regner kun det)
 
-Afhængigheder: som v1.1 (pandas, numpy, pyyaml, zonetid.py, komfort_v1.1/v1.0, lav_rapportdata.py). PYTHONUTF8=1 på Windows.
+Afhængigheder: som v1.1 (pandas, numpy, pyyaml, zonetid.py, komfort_v1.1/v1.0). PYTHONUTF8=1 på Windows.
 """
 import argparse
 import json
@@ -47,12 +47,81 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import zonetid as Z  # noqa: E402
-import lav_rapportdata as R11  # noqa: E402
 
 K = Z.K
 VERSION = "1.2"
-GRUPPER = R11.GRUPPER
-r2, pct = R11.r2, R11.pct
+
+# -- Fra lav_rapportdata.py (v1.1), flyttet hertil uændret i 1.14.0, da v1.1 blev fjernet fra repoet --------------
+GRUPPER = ("Alle ture", "Uden stop", "Med stop")
+STANDARD_TITEL = "<Fundet i én sætning, fx: Køretiden steg X s samtidig med vejændringen>"   # pladsholder: byg_rapport.py advarer, hvis den står tilbage
+STOP_SIDEAFSTAND_M = 40.0     # et stoppested uden eksplicit strækning hører til de strækninger, det ligger højst så langt fra
+
+
+def r2(x, d=2):
+    if x is None:
+        return None
+    x = float(x)
+    return None if np.isnan(x) else round(x, d)
+
+
+def pct(v, q):
+    v = np.asarray(v, dtype=float)
+    return float(np.percentile(v, q)) if len(v) else None
+
+
+def koretid_kolonne(raw, s, df, antal):
+    """Kolonnen med køretid for strækningen: strækningens koretid_afstand, ved én strækning rapport.koretid_afstand,
+    ellers den distance der går fra strækningens fra-punkt til til-punkt (ellers den første)."""
+    kom = s["komfort"]
+    dist = raw.get("distances") or {}
+    valgt = (s.get("raw") or {}).get("koretid_afstand")
+    if valgt is None and antal == 1:
+        valgt = (raw.get("rapport") or {}).get("koretid_afstand")
+    if valgt is None:
+        for did, d in dist.items():
+            if d.get("from") == kom["fra"] and d.get("to") == kom["til"]:
+                valgt = did
+                break
+    if valgt is None and dist:
+        valgt = next(iter(dist))
+    if valgt is None or valgt not in dist:
+        raise SystemExit(f"Ingen distance at bruge til køretid for strækning '{s['id']}'. Sæt koretid_afstand (strækningen eller "
+                         f"rapport:) til et id under distances: i config.")
+    kol = f"{dist[valgt]['name']} - køretid (sek)"
+    if kol not in df.columns:
+        raise SystemExit(f"Kolonnen '{kol}' findes ikke i result.csv (strækning '{s['id']}', distance {valgt}). "
+                         f"Tjek koretid_afstand og distances: i config.")
+    return kol, valgt
+
+
+def tur_profil(t, s, L, kom):
+    """Som komfort_v1.0.beregn_tur: (position i m, fart i km/t, fremad) pr. gitterpunkt på strækningen, eller None."""
+    ordn = np.argsort(t, kind="stable")
+    t = np.asarray(t, dtype=float)[ordn]
+    s = np.asarray(s, dtype=float)[ordn]
+    keep = np.concatenate(([True], np.diff(t) > 0))
+    t, s = t[keep], s[keep]
+    if len(t) < 3:
+        return None
+    m = kom["fuld_passage_margin_m"]
+    fremad = s[0] <= m and s[-1] >= L - m
+    baglaens = s[0] >= L - m and s[-1] <= m
+    if not (fremad or baglaens) or np.max(np.diff(t)) > kom["max_hul_s"]:
+        return None
+    dt = float(kom["gitter_s"])
+    vindue = int(round(kom["sg_vindue_s"] / dt))
+    vindue += 1 if vindue % 2 == 0 else 0
+    grid = np.arange(t[0], t[-1] + 1e-9, dt)
+    if len(grid) < vindue:
+        return None
+    sg = np.interp(grid, t, s)
+    x = sg if fremad else L - sg
+    v, a = K.sg_afledte(x, vindue, int(kom["sg_orden"]), dt, kom["kant"])
+    ok = np.isfinite(v) & np.isfinite(a) & (x >= 0) & (x <= L)
+    if ok.sum() < 3:
+        return None
+    return sg[ok], v[ok] * 3.6, bool(fremad)
+
 ALLE_RUTER = "Alle ruter"
 UKENDT_RUTE = "ukendt"
 ALLE_TIMER = -1
@@ -68,11 +137,11 @@ def laes_turtabel(sti):
     """turtabel.csv -> DataFrame med periode, Turreference, _dagtype, _rute, _tur, _time, _min (minut på døgnet ved første punkt)."""
     sti = Path(sti)
     if not sti.exists():
-        raise SystemExit(f"Filen findes ikke: {sti} (kør turtabel.py først; koer_analyse.bat valg 3 gør det)")
+        raise SystemExit(f"Filen findes ikke: {sti} (kør turtabel_v1.2.py først; koer_analyse.bat valg 3 gør det)")
     tt = pd.read_csv(sti, sep=";", encoding="utf-8-sig", dtype=str)
     mangler = [k for k in TT_KOL if k not in tt.columns]
     if mangler:
-        raise SystemExit(f"Kolonne(r) {mangler} mangler i {sti}: lav turtabellen igen med turtabel.py v1.1 eller nyere")
+        raise SystemExit(f"Kolonne(r) {mangler} mangler i {sti}: lav turtabellen igen med turtabel_v1.2.py (eller turtabel.py v1.1)")
     tid = [c for c in tt.columns if c.startswith("Tid ")]
     t = pd.concat([pd.to_datetime(tt[c], errors="coerce") for c in tid], axis=1).min(axis=1) if tid else pd.Series(pd.NaT, index=tt.index)
     ud = pd.DataFrame({
@@ -113,7 +182,7 @@ def profiler(perioder, g, kom, lat0, lon0, enhed, L, std_keys, retninger_std, lo
         seg["t"] = (pd.to_datetime(seg["datetime"], format="%Y-%m-%d %H:%M:%S") - pd.Timestamp("1970-01-01")).dt.total_seconds()
         antal = 0
         for k, gg in seg.groupby("_k", sort=False):
-            res = R11.tur_profil(gg["t"].to_numpy(dtype=float), gg["s"].to_numpy(), L, kom)
+            res = tur_profil(gg["t"].to_numpy(dtype=float), gg["s"].to_numpy(), L, kom)
             if res is None:
                 continue
             sg, vk, fremad = res
@@ -153,7 +222,7 @@ def bygg_straekning(s, cfg, perioder, zj, tt, out, log):
         d["periode"] = p
         dele.append(d)
     df = pd.concat(dele, ignore_index=True)
-    kt_kol, kt_id = R11.koretid_kolonne(raw, s, df, len(cfg["straekninger"]))
+    kt_kol, kt_id = koretid_kolonne(raw, s, df, len(cfg["straekninger"]))
     df["Turreference"] = df["Turreference"].astype(str)
     df = df.merge(tt, on=["periode", "Turreference"], how="left", validate="1:1")
     if df["_time"].isna().any():
@@ -357,7 +426,7 @@ def bygg_straekning(s, cfg, perioder, zj, tt, out, log):
     for sp in rap.get("stoppesteder") or []:
         sx, sd = K.projicer([float(sp["lat"])], [float(sp["lon"])], lat0, lon0, enhed)
         eksplicit = sp.get("straekning")
-        hoerer = (str(eksplicit) == sid) if eksplicit is not None else (0.0 <= float(sx[0]) <= L and abs(float(sd[0])) <= R11.STOP_SIDEAFSTAND_M)
+        hoerer = (str(eksplicit) == sid) if eksplicit is not None else (0.0 <= float(sx[0]) <= L and abs(float(sd[0])) <= STOP_SIDEAFSTAND_M)
         if hoerer:
             stopp.append({"navn": str(sp["navn"]), "retning": (str(sp["retning"]) if sp.get("retning") is not None else None),
                           "s_m": round(float(sx[0]), 1), "lat": float(sp["lat"]), "lon": float(sp["lon"])})
@@ -371,7 +440,7 @@ def bygg_straekning(s, cfg, perioder, zj, tt, out, log):
 
 def bygg(cfg, perioder, zonetid_json, turtabel, log=print):
     """
-    Som lav_rapportdata.bygg (v1.1) plus turtabel = laes_turtabel(...) (DataFrame). Returnér rapportdata (dict).
+    Som v1.1's bygg (lav_rapportdata.py, fjernet) plus turtabel = laes_turtabel(...) (DataFrame). Returnér rapportdata (dict).
     """
     raw, udv = cfg["raw"], cfg["udvalg"]
     rap = raw.get("rapport") or {}
@@ -385,7 +454,7 @@ def bygg(cfg, perioder, zonetid_json, turtabel, log=print):
     datoer = {p: [str(per_cfg[p]["start"]), str(per_cfg[p]["end"])] for p in perioder if (per_cfg.get(p) or {}).get("start") and per_cfg[p].get("end")}
     vej = rap.get("vej") or {}
     meta_ut = {
-        "titel": rap.get("titel") or R11.STANDARD_TITEL,
+        "titel": rap.get("titel") or STANDARD_TITEL,
         "undertitel": rap.get("undertitel") or "",
         "afsender": rap.get("afsender") or "",
         "udtraekdato": str(rap.get("udtraekdato") or ""),
@@ -420,7 +489,7 @@ def main(argv=None):
     ap.add_argument("--config", required=True)
     ap.add_argument("--a", required=True, help="output-mappe periode A (før): result.csv, komfort*.csv, segmenter.csv")
     ap.add_argument("--b", default=None, help="output-mappe periode B (efter); udelades ved kun én periode")
-    ap.add_argument("--turtabel", required=True, help="turtabel.csv fra turtabel.py v1.1+ (dagtype, rute, planlagt tur, time)")
+    ap.add_argument("--turtabel", required=True, help="turtabel.csv fra turtabel_v1.2.py eller turtabel.py v1.1 (dagtype, rute, planlagt tur, time)")
     ap.add_argument("--zonetid", default=None, help="zonetid.json fra zonetid.py (valgfri; uden den vises ingen zonetabel)")
     ap.add_argument("--out", required=True, help="rapportdata.json")
     a = ap.parse_args(argv)

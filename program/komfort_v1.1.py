@@ -11,7 +11,7 @@ Hvad komfortmålet er: passagerkomfort i kørslen på hele strækningen (opbrems
 frem og tilbage), målt fra strækningens startpunkt til slutpunkt. Det er ikke stødet op og ned over selve bumpet; det kan
 GPS hvert sekund ikke måle.
 
-Input:  segmenter.csv fra analyse_v2.1.py (--export-segments). Segmenterne skal dække alle strækninger, så analysens
+Input:  segmenter.csv fra analyse_v2.3.py (--export-segments). Segmenterne skal dække alle strækninger, så analysens
         start-/slut-stop (config `stops:`) skal ligge uden for den yderste strækning.
 Config: points + enten `komfort: {fra, til, ...}` (én strækning) eller `straekninger:` (flere). Se config_eksempel.yaml.
 Output: én række pr. tur pr. strækning.

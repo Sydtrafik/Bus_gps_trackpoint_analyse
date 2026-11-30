@@ -32,7 +32,7 @@ EARTH_R = 6371000.0
 PLADSHOLDER = (55.0, 8.0)
 STANDARD_RADIUS_M = 30.0
 STANDARD_KORRIDOR_M = 15.0
-STOP_SIDEAFSTAND_M = 40.0          # som rapport\lav_rapportdata.py: et stop hører til strækningen inden for 40 m
+STOP_SIDEAFSTAND_M = 40.0          # som rapport\lav_rapportdata_v1.3.py: et stop hører til strækningen inden for 40 m
 CACHE = "resultat/stoppesteder_hafas.yaml"
 
 # ------------------------------------------------------------------ nøglesættet

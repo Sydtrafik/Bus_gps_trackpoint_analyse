@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tests for analyse_v2.2.py - syntetiske ture bygget i koden (små CSV'er i en midlertidig mappe).
+Tests for analyse_v2.3.py (standard; ANALYSE_FILE=analyse_v2.2.py tester den forrige) - syntetiske ture bygget i koden (små CSV'er i en midlertidig mappe).
 
 Koer:  python -m pytest tests/test_v2.py       (hvis pytest findes)
        python tests/test_v2.py                 (ren python, ingen afhaengigheder ud over pandas/numpy/pyyaml)
@@ -32,9 +32,9 @@ def _load(name, fname):
     return mod
 
 
-# Kan testes mod en anden version: set ANALYSE_FILE=analyse_v2.1.py (den forrige version)
+# Kan testes mod en anden version: set ANALYSE_FILE=analyse_v2.2.py (den forrige version)
 import os  # noqa: E402
-V2 = _load("analyse_v2_x", os.environ.get("ANALYSE_FILE", "analyse_v2.2.py"))
+V2 = _load("analyse_v2_x", os.environ.get("ANALYSE_FILE", "analyse_v2.3.py"))
 
 STEP = 10 / (6371000 * math.pi / 180)   # grader pr. 10 m i bredde
 LAT0, LON = 55.48, 8.45

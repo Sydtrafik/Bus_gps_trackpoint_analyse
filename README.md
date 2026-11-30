@@ -39,6 +39,13 @@ Hent Python 3.10 eller nyere fra [python.org](https://www.python.org/downloads/)
 Kommer der en ny version, erstatter du hele værktøjsmappen. Dine analyser ligger ved siden af
 den og røres ikke.
 
+Værktøjet har kun den nuværende og den forrige version af hvert program. Skal du bruge en ældre
+(fx `analyse_v2.1.py`), så hent zip-filen for den udgave under
+[Releases](https://github.com/Sydtrafik/Bus_gps_trackpoint_analyse/releases). Analysemapper, du har
+lavet med en tidligere udgave, virker videre: deres `koer_analyse.bat` kalder kun programmer, der
+stadig er der. Vil du have de nyeste versioner i en gammel analyse, så kør `ny_analyse.bat` igen
+(ny mappe), eller kopiér `program\skabeloner\koer_analyse.bat` ind og ret `VAERKTOEJ` øverst.
+
 ### 3. Lav en analyse
 
 0. **I god tid:** eksportér før-perioden fra HAFAS, før ændringen sker. HAFAS gemmer kun ca.

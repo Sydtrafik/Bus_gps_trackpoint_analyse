@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-byg_rapport.py - bygger én selvstændig HTML-fil af skabelon.html + rapportdata.json.
+byg_rapport.py - bygger én selvstændig HTML-fil af skabelonen (skabelon_v1.3.html) + rapportdata.json.
 
     python byg_rapport.py --data ud/rapportdata.json --out ud/rapport.html
 
@@ -12,7 +12,8 @@ kortfliser. --uden-kort springer hentningen over.
 Farver og skrift ligger øverst i skabelonen som CSS-variabler (:root). Ret dem dér, og kør byg_rapport.py igen.
 Skabelonen vælges efter datafilens version: rapportdata fra lav_rapportdata_v1.3.py (version 1.3) bruger
 skabelon_v1.3.html (to definitioner af standsning), lav_rapportdata_v1.2.py (1.2) bruger skabelon_v1.2.html (valg for
-dage, rute og time), og ældre rapportdata (lav_rapportdata.py, v1.1) bruger skabelon.html.
+dage, rute og time). Rapportdata v1.1 (lav_rapportdata.py og skabelon.html, fjernet fra repoet i 1.14.0) giver en dansk
+fejl: lav rapportdata igen med lav_rapportdata_v1.3.py, eller hent en ældre udgave af værktøjet under Releases.
 Valgfrit: --skabelon <fil> hvis du har en tilpasset kopi af skabelonen.
 """
 import argparse
@@ -28,12 +29,17 @@ VEJ_FELTER = {"vejtype": "vejtype", "hastighed": "hastighedsgrænse", "bumptype"
 
 
 def standard_skabelon(data):
-    """skabelon_v1.3.html til rapportdata v1.3 og nyere, skabelon_v1.2.html til v1.2, ellers skabelon.html (v1.1)."""
+    """skabelon_v1.3.html til rapportdata v1.3 og nyere, skabelon_v1.2.html til v1.2. Ældre rapportdata: dansk fejl."""
     try:
         v = tuple(int(x) for x in str(data.get("version", "1.1")).split(".")[:2])
     except ValueError:
-        v = (1, 1)
-    return HERE / ("skabelon_v1.3.html" if v >= (1, 3) else "skabelon_v1.2.html" if v >= (1, 2) else "skabelon.html")
+        raise SystemExit(f"rapportdata.json har en ukendt version ({data.get('version')!r}). Lav rapportdata igen med "
+                         "rapport\\lav_rapportdata_v1.3.py (koer_analyse.bat valg 4).")
+    if v < (1, 2):
+        raise SystemExit(f"rapportdata.json er version {data.get('version', '1.1')}, men skabelonen til den (skabelon.html) "
+                         "er fjernet fra værktøjet i 1.14.0. Lav rapportdata igen med rapport\\lav_rapportdata_v1.3.py "
+                         "(koer_analyse.bat valg 4), eller hent en ældre udgave af værktøjet under Releases på GitHub.")
+    return HERE / ("skabelon_v1.3.html" if v >= (1, 3) else "skabelon_v1.2.html")
 
 
 def laes(sti):
@@ -123,9 +129,9 @@ def advarsler(data):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Bygger rapporten (én HTML-fil) af skabelon + rapportdata.json.")
-    ap.add_argument("--data", required=True, help="rapportdata.json fra lav_rapportdata.py")
+    ap.add_argument("--data", required=True, help="rapportdata.json fra lav_rapportdata_v1.3.py (eller v1.2)")
     ap.add_argument("--out", required=True, help="HTML-fil der skrives")
-    ap.add_argument("--skabelon", default=None, help="standard: efter datafilens version (skabelon_v1.3.html, skabelon_v1.2.html eller skabelon.html)")
+    ap.add_argument("--skabelon", default=None, help="standard: efter datafilens version (skabelon_v1.3.html eller skabelon_v1.2.html)")
     ap.add_argument("--vendor", default=str(HERE / "vendor"))
     ap.add_argument("--uden-kort", action="store_true", help="hent ikke vejkortet fra OpenStreetMap (bruger vejkort.json, hvis den findes)")
     a = ap.parse_args(argv)

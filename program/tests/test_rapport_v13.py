@@ -156,7 +156,11 @@ def test_total_fordeling_og_byg():
             assert (st is None and h == []) or (st[0] == sum(n for _, n in h)), (grp, p)
     assert B.standard_skabelon(d).name == "skabelon_v1.3.html"
     assert B.standard_skabelon({"version": "1.2"}).name == "skabelon_v1.2.html"
-    assert B.standard_skabelon({"version": "1.1"}).name == "skabelon.html"
+    try:                                                       # v1.1-data: skabelon.html er fjernet (1.14.0)
+        B.standard_skabelon({"version": "1.1"})
+        raise AssertionError("v1.1 skulle give en dansk fejl")
+    except SystemExit as e:
+        assert "fjernet" in str(e)
     h = B.byg(d, SKABELON)
     for mark in ("{{TITEL}}", "__RAPPORTDATA__", "/*__ECHARTS__*/"):
         assert mark not in h, mark

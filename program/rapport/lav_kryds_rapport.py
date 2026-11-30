@@ -3,7 +3,7 @@
 lav_kryds_rapport.py (v1.0) - rapport over køretid gennem et kryds: køretid pr. stykke over døgnet, pr. rute og pr.
 planlagt tur, for én periode eller før/efter. Én selvstændig HTML-fil.
 
-Eneste kilde er HAFAS-eksporten: tallene kommer fra turtabel.csv (turtabel.py v1.1+), som er lavet af analysens
+Eneste kilde er HAFAS-eksporten: tallene kommer fra turtabel.csv (turtabel_v1.2.py eller turtabel.py v1.1), som er lavet af analysens
 output og List.csv. Rapporten indeholder kun aggregerede tal (median, p25, p75, antal ture) pr. time, rute og planlagt
 turnummer; ingen tur-id og ingen enkelte kørsler.
 
@@ -52,13 +52,13 @@ def stat(v):
 def laes(cfg_sti, tt_sti):
     cfg = yaml.safe_load(Path(cfg_sti).read_text(encoding="utf-8")) or {}
     if not Path(tt_sti).exists():
-        raise SystemExit(f"Filen findes ikke: {tt_sti} (kør turtabel.py først)")
+        raise SystemExit(f"Filen findes ikke: {tt_sti} (kør turtabel_v1.2.py først)")
     tt = pd.read_csv(tt_sti, sep=";", encoding="utf-8-sig", dtype={"Turnummer": str, "Rute": str, "Flag": str, "Log": str})
     for k in ("Periode", "Retning", "Time", "Dagtype"):
         if k not in tt.columns:
-            raise SystemExit(f"Kolonnen '{k}' findes ikke i {tt_sti}. Er den lavet af turtabel.py?")
+            raise SystemExit(f"Kolonnen '{k}' findes ikke i {tt_sti}. Er den lavet af turtabel_v1.2.py?")
     if "Turnummer" not in tt.columns:
-        raise SystemExit(f"Kolonnen 'Turnummer' mangler i {tt_sti}: lav turtabellen igen med turtabel.py v1.1 eller nyere")
+        raise SystemExit(f"Kolonnen 'Turnummer' mangler i {tt_sti}: lav turtabellen igen med turtabel_v1.2.py (eller turtabel.py v1.1)")
     for k in ("Rute", "Flag", "Log"):
         tt[k] = tt[k].fillna("").astype(str) if k in tt.columns else ""
     tt["Turnummer"] = tt["Turnummer"].fillna("").astype(str).str.replace(r"\.0$", "", regex=True)
@@ -157,7 +157,7 @@ def beregn_titel(data):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Kryds-rapport: køretid pr. stykke over døgnet, pr. rute og planlagt tur.")
     ap.add_argument("--config", required=True, help="samme YAML som analysen")
-    ap.add_argument("--turtabel", required=True, help="turtabel.csv fra turtabel.py (v1.1 eller nyere)")
+    ap.add_argument("--turtabel", required=True, help="turtabel.csv fra turtabel_v1.2.py (eller turtabel.py v1.1)")
     ap.add_argument("--out", required=True, help="HTML-fil, der skrives")
     ap.add_argument("--skabelon", default=str(HER / "kryds_skabelon.html"))
     a = ap.parse_args(argv)

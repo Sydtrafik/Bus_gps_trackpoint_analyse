@@ -35,10 +35,42 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "rapport"))
 import zonetid as Z  # noqa: E402
-import lav_rapportdata as R11  # noqa: E402  (tur_profil: samme udjævnede fart som komfort_v1.0)
 
 K = Z.K
 VERSION = "1.0"
+
+# -- Fra lav_rapportdata.py (v1.1), flyttet hertil uændret i 1.14.0, da v1.1 blev fjernet fra repoet --------------
+STOP_SIDEAFSTAND_M = 40.0     # et stoppested uden eksplicit strækning hører til de strækninger, det ligger højst så langt fra
+
+
+def tur_profil(t, s, L, kom):
+    """Som komfort_v1.0.beregn_tur: (position i m, fart i km/t, fremad) pr. gitterpunkt på strækningen, eller None."""
+    ordn = np.argsort(t, kind="stable")
+    t = np.asarray(t, dtype=float)[ordn]
+    s = np.asarray(s, dtype=float)[ordn]
+    keep = np.concatenate(([True], np.diff(t) > 0))
+    t, s = t[keep], s[keep]
+    if len(t) < 3:
+        return None
+    m = kom["fuld_passage_margin_m"]
+    fremad = s[0] <= m and s[-1] >= L - m
+    baglaens = s[0] >= L - m and s[-1] <= m
+    if not (fremad or baglaens) or np.max(np.diff(t)) > kom["max_hul_s"]:
+        return None
+    dt = float(kom["gitter_s"])
+    vindue = int(round(kom["sg_vindue_s"] / dt))
+    vindue += 1 if vindue % 2 == 0 else 0
+    grid = np.arange(t[0], t[-1] + 1e-9, dt)
+    if len(grid) < vindue:
+        return None
+    sg = np.interp(grid, t, s)
+    x = sg if fremad else L - sg
+    v, a = K.sg_afledte(x, vindue, int(kom["sg_orden"]), dt, kom["kant"])
+    ok = np.isfinite(v) & np.isfinite(a) & (x >= 0) & (x <= L)
+    if ok.sum() < 3:
+        return None
+    return sg[ok], v[ok] * 3.6, bool(fremad)
+
 VED_STOP_M = 40.0
 
 
@@ -53,7 +85,7 @@ def stoppesteder_for(s, rap, pts, L=None):
         sx, sd = K.projicer([float(sp["lat"])], [float(sp["lon"])], lat0, lon0, enhed)
         eksplicit = sp.get("straekning")
         hoerer = (str(eksplicit) == s["id"]) if eksplicit is not None else (
-            0.0 <= float(sx[0]) <= L and abs(float(sd[0])) <= R11.STOP_SIDEAFSTAND_M)
+            0.0 <= float(sx[0]) <= L and abs(float(sd[0])) <= STOP_SIDEAFSTAND_M)
         if hoerer:
             ud.append({"navn": str(sp["navn"]), "retning": (str(sp["retning"]) if sp.get("retning") is not None else None),
                        "s_m": float(sx[0])})
@@ -102,7 +134,7 @@ def beregn(seg, s, rap, pts, afstand_m=VED_STOP_M, log=print):
         r = {"Turreference": ref, "S": s["id"], "Retning": str(meta.at[ref]), "status": "ufuldstændig",
              "stand_i_alt": pd.NA, "stand_ved_stop": pd.NA, "antal_stop": len(stops)}
         g = grupper.get(ref)
-        res = None if g is None else R11.tur_profil(g["t"].to_numpy(dtype=float), g["s"].to_numpy(), L, kom)
+        res = None if g is None else tur_profil(g["t"].to_numpy(dtype=float), g["s"].to_numpy(), L, kom)
         if res is not None:
             sg, vk, _fremad = res
             r.update(status="ok", stand_i_alt=i_alt(vk, kom["stillestand_kmh"]),

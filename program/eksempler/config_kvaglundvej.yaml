@@ -1,6 +1,6 @@
 # ==============================================================================
 # Udfyldt eksempel: Kvaglundvej (bybus 3A, Esbjerg), vejbump før/efter.
-# Bruges til analyse_v2.3.py, komfort_v1.0.py, zonetid.py og rapport\lav_rapportdata.py.
+# Bruges til analyse_v2.3.py, komfort_v1.1.py, zonetid.py og rapport\lav_rapportdata_v1.3.py.
 #
 # Stier til data er pladsholdere (rådata følger ikke med pakken): ret dem til dine egne
 # eksportfiler. Alle parametre med forklaring: ../config_eksempel.yaml.

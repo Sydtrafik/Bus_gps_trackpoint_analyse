@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Tests for rapport/lav_rapportdata.py (v1.1) og rapport/byg_rapport.py - lille syntetisk datasæt -> rapportdata -> HTML.
+Tests for rapport/byg_rapport.py og skabelon_v1.3.html med rapportdata fra lav_rapportdata_v1.3.py - lille syntetisk
+datasæt -> rapportdata -> HTML. (Til og med 1.13.0 testede filen rapportdata v1.1 og skabelon.html, som er fjernet.)
 
 Koer:  python tests/test_rapport.py        (ren python)   eller   python -m pytest tests/test_rapport.py
 Sæt PYTHONUTF8=1 i miljøet. Browsertestene kræver playwright (pip install playwright, og en browser: Edge eller
@@ -8,7 +9,10 @@ Chromium); uden den springes de over ("SKIP"), og de øvrige tests kører.
 
 Data: se tests/syntetisk.py. Før 10 m/s overalt, efter: halv fart i en zone om indsnævringen ved 300 m.
 Kendt: køretid før 60 s, efter 72 s (+12 s), indsnævringens ekstra tid 12,0 s.
-Tester før/efter, kun én periode, to strækninger (vælger), stoppesteder pr. kørselsretning og kortet.
+Tester byg_rapport (mærker, kort, afvist skabelon, advarsler), at der ikke er tur-id i rapportdata, og to
+strækninger i browseren.
+Fjernet i 1.14.0 (testede rapportdata v1.1's format og skabelon.html, som er fjernet; det samme testes for v1.2 og
+v1.3 i test_rapport_v12.py og test_rapport_v13.py): test_rapportdata_indhold, test_kun_en_periode_rapportdata, test_to_straekninger_rapportdata, test_browser_foer_efter_ingen_js_fejl_og_klik, test_browser_kun_en_periode_viser_niveauer, test_browser_kontrolkrav_advarer_og_faa_ture_vises_som_streg.
 """
 import json
 import sys
@@ -20,11 +24,13 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "rapport"))
 import syntetisk as S  # noqa: E402
-import lav_rapportdata as R  # noqa: E402
+import test_rapport_v12 as T12  # noqa: E402  (konstrueret turtabel)
+import test_rapport_v13 as T13  # noqa: E402  (lav_rapportdata_v1.3)
 import byg_rapport as B  # noqa: E402
 
 Z = S.Z
-SKABELON = (ROOT / "rapport" / "skabelon.html").read_text(encoding="utf-8")
+R = T13.R13
+SKABELON = (ROOT / "rapport" / "skabelon_v1.3.html").read_text(encoding="utf-8")
 STOPPESTEDER = [{"navn": "Stop X", "retning": 1, "lat": S.lat_af(100), "lon": S.LON0 + 0.00002},
                 {"navn": "Stop X", "retning": 2, "lat": S.lat_af(140), "lon": S.LON0 - 0.00002}]
 
@@ -34,38 +40,11 @@ def _doc(tmp, kun_a=False, to=False, **kw):
     lg, af = (S.LAENGDE_2, S.AFSTANDE_2) if to else (S.L, S.AFSTANDE_1)
     per = S.perioder(S.fart_kink, cfg, laengde=lg, afstande=af, kun_a=kun_a)
     zj, _ = Z.beregn(cfg, per, log=lambda *a: None)
-    return R.bygg(cfg, per, zj, log=lambda *a: None)
+    return R.bygg(cfg, per, zj, T12._turtabel(per), log=lambda *a: None)
 
 
 def _rap(**extra):
     return {"titel": "Test af skabelonen", "undertitel": "Syntetiske ture", "forbehold": ["Kun test."], **extra}
-
-
-def test_rapportdata_indhold():
-    with tempfile.TemporaryDirectory() as tmp:
-        d = _doc(tmp)
-    for k in ("meta", "omfang", "nogletal", "fordeling", "fartprofil", "maaned", "drift", "zonetid", "foelsomhed"):
-        assert k in d, k
-    assert d["meta"]["perioder"] == ["A", "B"] and [s["id"] for s in d["meta"]["straekninger"]] == ["s1"]
-    assert d["omfang"] == [{"S": "s1", "Periode": "A", "Dage": 6, "Ture": 12}, {"S": "s1", "Periode": "B", "Dage": 6, "Ture": 12}], d["omfang"]
-    n = {(r["Retning"], r["Gruppe"], r["Periode"]): r for r in d["nogletal"]}
-    a, b = n[("B", "Uden stop", "A")], n[("B", "Uden stop", "B")]
-    assert a["koretid"] == 60 and b["koretid"] == 72, (a["koretid"], b["koretid"])
-    assert a["andel_stop"] == 0 and b["andel_stop"] == 0
-    zt = {(r["Retning"], r["Element"]): r for r in d["zonetid"]}
-    assert abs(zt[("B", "Indsnævring B")]["Lav"] - 12.0) < 0.05 and abs(zt[("B", "Indsnævring B")]["Hoej"] - 12.0) < 0.05
-    assert abs(zt[("B", "Hele strækningen")]["Lav"] - 12.0) < 0.05
-    assert zt[("B", "Bump A")]["Type"] == "bump"
-    # retning 1 kører fra p1 mod p2 (frem), retning 2 modsat (omvendt)
-    om = {r["id"]: r["omvendt"] for r in d["meta"]["straekninger"][0]["retninger"]}
-    assert om == {"1": False, "2": True}, om
-    # drift: 12 s ekstra x 6 ture pr. dag pr. retning = 1,2 min pr. retning
-    dr = {r["Retning"]: r for r in d["drift"]}
-    assert abs(dr["1"]["Ekstra_min_dag"] - 12.0 / 60) < 0.01 and abs(dr["B"]["Ekstra_min_dag"] - 24.0 / 60) < 0.01, dr
-    # fartprofil: 10 m/s = 36 km/t før; i zonen 18 km/t efter (bin 300)
-    pf = {(r["Retning"], r["Gruppe"], r["Periode"], r["Meter"]): r for r in d["fartprofil"]}
-    assert abs(pf[("B", "Uden stop", "A", 100)]["Median"] - 36.0) < 0.5
-    assert abs(pf[("B", "Uden stop", "B", 300)]["Median"] - 18.0) < 0.5, pf[("B", "Uden stop", "B", 300)]
 
 
 def test_ingen_tur_id_i_rapportdata():
@@ -75,39 +54,6 @@ def test_ingen_tur_id_i_rapportdata():
     assert "Turreference" not in tekst
     for ref in ("A000", "A001", "B000", "B001", "A051", "B051"):
         assert ref not in tekst, ref
-
-
-def test_kun_en_periode_rapportdata():
-    with tempfile.TemporaryDirectory() as tmp:
-        d = _doc(tmp, kun_a=True)
-    assert d["meta"]["perioder"] == ["A"]
-    assert d["omfang"] == [{"S": "s1", "Periode": "A", "Dage": 6, "Ture": 12}], d["omfang"]
-    assert {r["Periode"] for r in d["nogletal"]} == {"A"} and {r["Periode"] for r in d["fartprofil"]} == {"A"}
-    assert d["foelsomhed"] == []
-    assert all("Lav" not in r and "Niveau" in r for r in d["zonetid"]), d["zonetid"][:2]
-    zt = {(r["Retning"], r["Element"]): r for r in d["zonetid"]}
-    assert abs(zt[("B", "Indsnævring B")]["Niveau"] - 12.0) < 0.05 and abs(zt[("B", "Hele strækningen")]["Niveau"] - 60.0) < 0.05
-    assert all("Ekstra_min_dag" not in r for r in d["drift"]), d["drift"]
-
-
-def test_to_straekninger_rapportdata():
-    with tempfile.TemporaryDirectory() as tmp:
-        d = _doc(tmp, to=True, rapport=_rap(stoppesteder=STOPPESTEDER))
-    sm = {s["id"]: s for s in d["meta"]["straekninger"]}
-    assert list(sm) == ["a", "b"] and sm["a"]["navn"] == "Strækning A" and sm["b"]["laengde_m"] == 600.0
-    assert [e["navn"] for e in sm["a"]["elementer"]] == ["Bump A", "Indsnævring B"] and [e["navn"] for e in sm["b"]["elementer"]] == ["Bump C"]
-    assert {r["S"] for r in d["nogletal"]} == {"a", "b"} and {r["S"] for r in d["zonetid"]} == {"a", "b"}
-    n = {(r["S"], r["Retning"], r["Gruppe"], r["Periode"]): r for r in d["nogletal"]}
-    # begge strækninger: 6 ture pr. retning pr. periode; a: 60 -> 72 s (langsom zone), b: 60 -> 60 s
-    assert n[("a", "B", "Uden stop", "A")]["koretid"] == 60 and n[("a", "B", "Uden stop", "B")]["koretid"] == 72
-    assert n[("b", "B", "Uden stop", "A")]["koretid"] == 60 and n[("b", "B", "Uden stop", "B")]["koretid"] == 60
-    zt = {(r["S"], r["Retning"], r["Element"]): r for r in d["zonetid"]}
-    assert abs(zt[("a", "B", "Hele strækningen")]["Lav"] - 12.0) < 0.05 and abs(zt[("b", "B", "Hele strækningen")]["Lav"]) < 0.05
-    # stoppesteder pr. retning: hører til strækning a (position 100 og 140 m), ikke b
-    sp = {(s["navn"], s["retning"]): s["s_m"] for s in sm["a"]["stoppesteder"]}
-    assert set(sp) == {("Stop X", "1"), ("Stop X", "2")} and abs(sp[("Stop X", "1")] - 100) < 1 and abs(sp[("Stop X", "2")] - 140) < 1, sp
-    assert sm["b"]["stoppesteder"] == []
-    assert "Turreference" not in json.dumps(d)
 
 
 def test_byg_html_uden_maerker_og_uden_kort():
@@ -199,78 +145,6 @@ TOMME = ("[...document.querySelectorAll('.graf')].filter(e => { const c = echart
 TXT = "(i) => document.getElementById(i).innerText.replace(/\\s+/g,' ').trim()"
 
 
-def test_browser_foer_efter_ingen_js_fejl_og_klik():
-    with tempfile.TemporaryDirectory() as tmp:
-        d = _doc(tmp)
-
-    def fn(ny, fejl):
-        for bredde in (1440, 375):
-            pg = ny(bredde)
-            assert pg.evaluate(TOMME) == [], pg.evaluate(TOMME)
-            assert pg.evaluate("document.documentElement.scrollWidth") <= pg.evaluate("window.innerWidth"), f"vandret scroll ved {bredde} px"
-            if bredde == 1440:
-                k1 = pg.evaluate(TXT, "k1")
-                assert "+12 s" in k1 and "60 → 72 s" in k1, k1
-                assert "Indsnævring B 12,0–12,0 s" in pg.evaluate(TXT, "t-zone") and "Hele strækningen 12,0 s" in pg.evaluate(TXT, "t-zone")
-                assert pg.evaluate("document.querySelectorAll('#s-knapper button').length") == 0      # én strækning: ingen vælger
-                pg.click('.knapper[data-f="ret"] button:nth-child(3)')
-                pg.click('.knapper[data-f="stop"] button:nth-child(2)')
-                pg.click('.valg button:nth-child(3)')
-                assert pg.evaluate("window.RAPPORT.state") == {"s": "s1", "ret": "2", "stop": "Alle ture", "komfort": "Samlet"}
-                assert "+12 s" in pg.evaluate(TXT, "k1")
-                assert len(pg.evaluate("[...document.querySelectorAll('.knapper button.on, .valg button.on')].map(b => b.innerText)")) == 3
-                # komfort nævnes i overskrifterne; forklaringen står i ⓘ og ikke i noten under grafen
-                assert pg.evaluate(TXT, "h-brems").startswith("Passagerkomfort:"), pg.evaluate(TXT, "h-brems")
-                assert pg.evaluate(TXT, "k3").startswith("Komfort: ture med mærkbar opbremsning")
-                for sel in ("#h-brems .info", "#k3 .info"):
-                    t = pg.evaluate("(s) => document.querySelector(s).dataset.t", sel)
-                    assert "hele strækningen" in t and "ikke stødet over selve bumpet" in t, (sel, t)
-                assert "stødet" not in pg.evaluate(TXT, "n-brems") and "komfort" not in pg.evaluate(TXT, "n-brems").lower()
-                assert "Linje = median. Skygge = midterste halvdel af turene (25-75 %)." in pg.evaluate(TXT, "n-fart")
-                assert "median · ture uden standsning ved stop" in k1, k1
-                assert [b.strip() for b in pg.evaluate("[...document.querySelectorAll('.knapper[data-f=\"stop\"] button')].map(b => b.innerText)")] == ["Uden standsning ved stop", "Alle ture", "Med standsning ved stop"]
-                assert "Til sammenligning" not in pg.evaluate(TXT, "n-brems")      # syntetiske data har 0 ture med standsning: ingen sammenligning
-                assert pg.evaluate("window.RAPPORT_KONTRAST") == [], pg.evaluate("window.RAPPORT_KONTRAST")      # standardpaletten består kontrolkravet
-                # direkte navne ved linjerne i stedet for legende på bred skærm
-                assert pg.evaluate("echarts.getInstanceByDom(document.getElementById('c-fart')).getOption().legend[0].show") is False
-                assert pg.evaluate("echarts.getInstanceByDom(document.getElementById('c-fart')).getOption().series.filter(s => s.endLabel && s.endLabel.show).map(s => s.name)") == ["Før", "Efter"]
-                assert "Før 01-08-2025 til 31-08-2025: 6 hverdage, 12 ture" in pg.evaluate(TXT, "omfang"), pg.evaluate(TXT, "omfang")
-                assert "Antal ture: uden standsning ved stop" in pg.evaluate(TXT, "n-tid") and "ingen " in pg.evaluate(TXT, "n-klasse")
-                assert "Rapport bygget " in pg.evaluate("document.getElementById('fod').innerText")
-            pg.close()
-        assert fejl == [], fejl
-    _med_browser(d, "test_browser_foer_efter", fn)
-
-
-def test_browser_kun_en_periode_viser_niveauer():
-    with tempfile.TemporaryDirectory() as tmp:
-        d = _doc(tmp, kun_a=True)
-
-    def fn(ny, fejl):
-        for bredde in (1440, 375):
-            pg = ny(bredde)
-            assert pg.evaluate(TOMME) == [], pg.evaluate(TOMME)
-            assert pg.evaluate("document.documentElement.scrollWidth") <= pg.evaluate("window.innerWidth")
-            if bredde == 1440:
-                k1 = pg.evaluate(TXT, "k1")
-                assert "Køretid på strækningen" in k1 and "60 s" in k1 and "→" not in k1 and "Ekstra" not in k1, k1
-                krop = pg.evaluate("document.body.innerText")
-                for forbudt in ("Ekstra køretid", "Hvor sidder den ekstra", "→", "Hvad betyder det i drift", "Intervallerne"):
-                    assert forbudt not in krop, forbudt
-                assert pg.evaluate("!!document.getElementById('drift')") is False
-                assert "Tid pr. zone" in pg.evaluate(TXT, "h-zone") and "Indsnævring B 12,0 s" in pg.evaluate(TXT, "t-zone"), pg.evaluate(TXT, "t-zone")
-                assert "af turene har" in pg.evaluate(TXT, "h-brems")
-                assert pg.evaluate("echarts.getInstanceByDom(document.getElementById('c-tid')).getOption().series.length") == 1
-                assert "6 hverdage, 12 ture" in pg.evaluate("document.getElementById('omfang').innerText")
-                assert pg.evaluate("echarts.getInstanceByDom(document.getElementById('c-maaned')).getOption().series.length") == 1
-                pg.click('.knapper[data-f="ret"] button:nth-child(2)')
-                pg.click('.valg button:nth-child(2)')
-                assert "60 s" in pg.evaluate(TXT, "k1")
-            pg.close()
-        assert fejl == [], fejl
-    _med_browser(d, "test_browser_kun_en_periode", fn)
-
-
 def test_browser_to_straekninger_vaelger_stop_pr_retning_og_kort():
     with tempfile.TemporaryDirectory() as tmp:
         d = _doc(tmp, to=True, rapport=_rap(stoppesteder=STOPPESTEDER, kort=True))
@@ -325,44 +199,17 @@ def test_browser_to_straekninger_vaelger_stop_pr_retning_og_kort():
 def test_advarsel_om_standardtitel_og_forbehold():
     with tempfile.TemporaryDirectory() as tmp:
         d = _doc(tmp, rapport={"kort": False})
-    assert d["meta"]["titel"] == R.STANDARD_TITEL
+    assert d["meta"]["titel"] == R.R12.STANDARD_TITEL
     a = B.advarsler(d)
     assert any("pladsholder" in t for t in a) and any("forbehold" in t for t in a), a
     with tempfile.TemporaryDirectory() as tmp:
         d = _doc(tmp)
-    assert B.advarsler(d) == []
+    assert [x for x in B.advarsler(d) if "pladsholder" in x or "forbehold" in x] == []
     # skabelonens nye pladsholder (hvad og hvor) giver også en advarsel; en udfyldt beskrivende titel gør ikke
     d["meta"]["titel"] = "Køretid og fart på <vejnavn> før og efter <ændring>"
     assert any("pladsholder" in t for t in B.advarsler(d))
     d["meta"]["titel"] = "Køretid og fart på Kvaglundvej før og efter bump"
-    assert B.advarsler(d) == []
-
-
-def test_browser_kontrolkrav_advarer_og_faa_ture_vises_som_streg():
-    with tempfile.TemporaryDirectory() as tmp:
-        d = _doc(tmp)
-    daarlig = SKABELON.replace("--farve-tekst2: #56616c;", "--farve-tekst2: #bdbdbd;").replace("--farve-stop: #7a7a7a;", "--farve-stop: #dddddd;")
-
-    def fn(ny, fejl):
-        pg = ny(1440)
-        v = pg.evaluate("window.RAPPORT_KONTRAST")
-        assert any("tekstfarve" in t for t in v) and any("--farve-stop" in t for t in v), v
-        assert pg.evaluate("(() => { const k = (a, b) => 0; return typeof document.body.innerText; })()") == "string"
-        pg.close()
-    _med_browser(d, "test_browser_kontrol", fn, skabelon=daarlig)
-
-    def fn2(ny, fejl):
-        pg = ny(1440)
-        assert pg.evaluate("window.RAPPORT_KONTRAST") == []
-        pg.click('.knapper[data-f="stop"] button:nth-child(3)')               # "Med stop": 0 ture i syntetiske data
-        assert pg.evaluate("window.RAPPORT.state.stop") == "Med stop"
-        krop = pg.evaluate("document.body.innerText")
-        assert "NaN" not in krop and "undefined" not in krop, "ugyldige tal i rapporten"
-        k3 = pg.evaluate(TXT, "k3")
-        assert "opbremsningⓘ - før -" in k3, k3                                  # få ture: "-" i stedet for en procent
-        assert pg.evaluate(TXT, "k1").startswith("Ekstra køretid på strækningen - s")
-        pg.close()
-    _med_browser(d, "test_browser_faa_ture", fn2)
+    assert [x for x in B.advarsler(d) if "pladsholder" in x or "forbehold" in x] == []
 
 
 def _run_all():

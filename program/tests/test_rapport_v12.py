@@ -24,8 +24,11 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "rapport"))
 import syntetisk as S  # noqa: E402
-import lav_rapportdata as R11  # noqa: E402
 import byg_rapport as B  # noqa: E402
+
+# v1.1 (lav_rapportdata.py) er fjernet fra repoet i 1.14.0. Dens tal for samme syntetiske data ligger som fast facit,
+# lavet med v1.1 før fjernelsen (A18): omfang, nogletal, drift, maaned, fartprofil, zonetid, foelsomhed, fordeling.
+FACIT_V11 = HERE / "facit" / "rapportdata_v11_standardvalg.json"
 
 _spec = importlib.util.spec_from_file_location("lav_rapportdata_v12", ROOT / "rapport" / "lav_rapportdata_v1.2.py")
 R = importlib.util.module_from_spec(_spec)
@@ -86,7 +89,7 @@ def _udfold(rows):
 def test_standardvalg_er_som_v11():
     with tempfile.TemporaryDirectory() as tmp:
         d, (cfg, per, zj) = _doc(tmp, loerdag=True)
-        v11 = R11.bygg(cfg, per, zj, log=lambda *a: None)
+    v11 = json.loads(FACIT_V11.read_text(encoding="utf-8"))
     assert d["version"] == "1.2"
     for k in ("omfang", "nogletal", "drift", "maaned"):
         assert _std(d[k], d) == v11[k], k
@@ -173,7 +176,11 @@ def test_byg_vaelger_skabelon_og_advarer_om_vej():
     with tempfile.TemporaryDirectory() as tmp:
         d, _ = _doc(tmp, rapport={"titel": "Test v1.2", "forbehold": ["Kun test."], "vej": {"vejtype": "Boligvej"}})
     assert B.standard_skabelon(d).name == "skabelon_v1.2.html"
-    assert B.standard_skabelon({"version": "1.1"}).name == "skabelon.html"
+    try:                                                       # v1.1-data: skabelon.html er fjernet (1.14.0)
+        B.standard_skabelon({"version": "1.1"})
+        raise AssertionError("v1.1 skulle give en dansk fejl")
+    except SystemExit as e:
+        assert "fjernet" in str(e) and "lav_rapportdata_v1.3.py" in str(e)
     assert d["meta"]["vej"] == {"vejtype": "Boligvej"}
     adv = " ".join(B.advarsler(d))
     assert "hastighedsgrænse" in adv and "bumptype" in adv and "vejtype" not in adv.split("mangler:")[1].split("(")[0]

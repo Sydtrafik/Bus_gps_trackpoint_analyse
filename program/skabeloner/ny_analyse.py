@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 SKABELONER = Path(__file__).resolve().parent
-VAERKTOEJ = SKABELONER.parent          # program\ (mappen med analyse_v2.2.py); sættes ind i koer_analyse.bat
+VAERKTOEJ = SKABELONER.parent          # program\ (mappen med programmerne); sættes ind i koer_analyse.bat
 PAKKE = VAERKTOEJ.parent               # værktøjsmappen; analyserne oprettes ved siden af den
 ULOVLIGE = set('\\/:*?"<>|')
 

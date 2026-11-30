@@ -3,12 +3,12 @@
 zonetid.py (v1.1) - hvor på strækningen sidder den ekstra køretid? Fordeling på elementer (bump, indsnævringer, andet)
 og den øvrige strækning, med et interval pr. element. Uden periode B (kun A) giver det tid pr. zone som niveau.
 
-Input:  output-mapperne fra analyse_v2.1.py (+ komfort_v1.1.py) for periode A (før) og, hvis der er en sammenligning, B (efter):
+Input:  output-mapperne fra analyse_v2.3.py (+ komfort_v1.1.py) for periode A (før) og, hvis der er en sammenligning, B (efter):
         <mappe>/result.csv, <mappe>/komfort.csv (eller komfort_<id>.csv ved flere strækninger) og <mappe>/segmenter.csv
         (kør analysen med --export-segments).
 Config: samme YAML som resten af værktøjet. Bruger points + strækninger (eller den gamle `komfort: fra/til`) og sektionerne
         elementer: (pr. strækning, eller øverst ved én strækning), udvalg: og zonetid: (se eksempler/config_kvaglundvej.yaml).
-Output: zonetid.json (maskinlæsbar, bruges af rapport/lav_rapportdata.py) og zonetid.md (til at læse).
+Output: zonetid.json (maskinlæsbar, bruges af rapport/lav_rapportdata_v1.3.py) og zonetid.md (til at læse).
 
     python zonetid.py --config min_config.yaml --a ud_A --b ud_B --out ud       (før og efter)
     python zonetid.py --config min_config.yaml --a ud_A --out ud                (kun én periode: niveauer)
@@ -112,7 +112,7 @@ def laes_periode(mappe, straekninger):
         stier[f"komfort ({s['id']})"] = K11.komfort_sti(mappe, s["id"], n)
     for navn, sti in stier.items():
         if not sti.exists():
-            raise SystemExit(f"Filen findes ikke: {sti} (kør analyse_v2.1.py med --export-segments og komfort_v1.1.py først)")
+            raise SystemExit(f"Filen findes ikke: {sti} (kør analyse_v2.3.py med --export-segments og komfort_v1.1.py først)")
     r = pd.read_csv(mappe / "result.csv", sep=";", encoding="utf-8", dtype={"Turreference": str})
     ks = {s["id"]: pd.read_csv(K11.komfort_sti(mappe, s["id"], n), sep=";", encoding="utf-8", dtype={"Turreference": str})
           for s in straekninger}
