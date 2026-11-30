@@ -34,14 +34,14 @@ Afprøvet i webudgaven HAFAS.fleet 2026-11-27. Skærmbillederne ligger i [billed
    | Supplerende data: **Tur-detaljer** | til | Giver `Details.csv` (52 faste kolonner med alt, værktøjet bruger). Uden den er der ingen GPS-pings. |
    | **med trackpoints** | til | GPS-pingene. |
    | **kun med optimerede trackpoints** | **fra** | Med den er 92 % af pingene væk (median 9 s mellem pings i stedet for 1 s), og køretiden flyttede sig i 80 af 93 ture (median 4 s, højst 100 s). |
-   | Vinkestrækninger | se nedenfor | Kan give ekstra stop-rækker "Start vinkestrækning"/"Slut vinkestrækning". |
+   | Vinkestrækninger | fra | Giver kun ekstra stop-rækker "Start vinkestrækning"/"Slut vinkestrækning" (se nedenfor). |
    | Output: Med overskrifter | til | Første række skal være kolonnenavne. |
    | Output: Zip eksport-fil | valgfrit | Med tur-detaljer zippes filen under alle omstændigheder. |
    | Filtype | **CSV** | Excel er ikke afprøvet. |
 
    Dialogen har ingen valg for skilletegn eller tegnsæt; resultatet er altid som i afsnit 3.
 
-   **Vinkestrækninger.** I en eksport af rute 111 havde `Details.csv` 165.276 ekstra stop-rækker med navnene "Start vinkestrækning" og "Slut vinkestrækning" (ca. 11 pr. tur); i en anden eksport af samme ture var de der ikke, og alt andet var ens. Rækkerne står som "stoppesteder" i stopforslaget (valg 1 i `koer_analyse.bat`), og i 2 af 926 ture flyttede køretiden sig (op til 156 s). Eksportér uden dem. **IKKE AFPRØVET:** hvilken stilling af fluebenet der giver rækkerne. Tjek derfor `stopnavne.txt` efter valg 1: står der "vinkestrækning", så eksportér igen med fluebenet i den anden stilling, eller vælg aldrig de linjer som start, slut eller stoppested.
+   **Vinkestrækninger: fluebenet kan være fra.** Med fluebenet fik en eksport af rute 111 (7.588 ture) 165.276 ekstra rækker i `Details.csv` med navnene "Start vinkestrækning" og "Slut vinkestrækning" (ca. 7 % større fil). Pings og de faste stop-rækker var identiske med og uden fluebenet. Rækkerne viser ikke, hvor bussen holdt: de ligger præcis (0,0 m) på det forrige eller næste faste stop, tiderne er kopier af nabostoppenes, og der er ingen dvæletid. De markerer kun, at strækningen mellem to faste stop er en vinkestrækning (på rute 111 gjaldt det 48 af ca. 100 stop-par). Med rækkerne står "Start/Slut vinkestrækning" desuden som stoppesteder i stopforslaget (valg 1 i `koer_analyse.bat`); vælg aldrig de linjer som start, slut eller stoppested. **Begrænsning:** på ruter med vinkestrækninger regner værktøjet en standsning mellem to faste stop som anden standsning (fx kø), også når det er af- og påstigning. På rute 111 var det højst 20,6 % af standsningerne, median 28 s pr. tur (0,8 % af køretiden).
 5. **Bekræftelse.** Efter OK står der med grønt "Eksport er bestilt og er færdig om lidt." ([hafas_eksport_bestilt.png](billeder/hafas_eksport_bestilt.png)). Mangler der noget, står fejlen med rødt.
 6. **Vent og hent.** Linket **Eksport-oversigt** (også øverst på siden) viser eksporterne med status "I gang" og "Fuldført", tidspunkter og filstørrelse. En stor eksport kan tage en time eller to. Når den er fuldført, tryk **Download**.
 7. **Pak ud.** Zip-filen har `List.csv` og `Details.csv`. Læg dem i `data\A` (før) eller `data\B` (efter) i analysemappen.
@@ -192,12 +192,11 @@ Andre fejl, målt:
 
 ## 7. Hvad er afprøvet, og hvad er IKKE afprøvet
 
-**Afprøvet i HAFAS.fleet 2026-11-27** (trin for trin med skærmbilleder, fem eksporter af 3A og rute 111, alle kørt gennem værktøjet): menuvejen, filtre, kolonnevalget for turlisten, eksportdialogen og eksport-oversigten (afsnit 2); at Details kommer med fluebenet "Tur-detaljer" med 52 faste kolonner og ikke har sin egen kolonnedialog (afsnit 4.2); formatet (afsnit 3); at den første `Turnummer` er nøglen (afsnit 4.1); det mindste kolonnesæt på en rigtig eksport (afsnit 4.2); "optimerede trackpoints" og vinkestrækninger (afsnit 2).
+**Afprøvet i HAFAS.fleet 2026-11-27** (trin for trin med skærmbilleder, fem eksporter af 3A og rute 111, alle kørt gennem værktøjet): menuvejen, filtre, kolonnevalget for turlisten, eksportdialogen og eksport-oversigten (afsnit 2); at Details kommer med fluebenet "Tur-detaljer" med 52 faste kolonner og ikke har sin egen kolonnedialog (afsnit 4.2); formatet (afsnit 3); at den første `Turnummer` er nøglen (afsnit 4.1); det mindste kolonnesæt på en rigtig eksport (afsnit 4.2); "optimerede trackpoints" og vinkestrækninger, afprøvet på rute 111 (afsnit 2).
 
 **IKKE afprøvet:**
 
-1. **Hvilken stilling af fluebenet "Vinkestrækninger"** der giver stop-rækkerne "Start/Slut vinkestrækning" (afsnit 2, trin 4). De to eksporter peger modsat af noterne.
-2. **En eksport uden "Alle kolonner"**: om den lange tur-nøgle så stadig kommer med forrest i `List.csv` (afsnit 4.1).
-3. **Filtype Excel** i eksportdialogen, og hvad en gemt profil husker (afsnit 2).
-4. **Andre datoformater og andre HAFAS-versioner.** Andre kolonnenavne kan læses med `kolonner:` i config (afsnit 6); det er afprøvet på en kopi af en rigtig eksport med omdøbte kolonner, men ikke på en eksport fra en anden HAFAS-version eller med engelsk brugerflade. HAFAS' versionsnummer står ikke i eksportfilerne.
-5. **Windows PowerShell 5.1.** Kommandoerne i README er kørt i PowerShell 7. I Windows PowerShell 5.1 er et udvalg kørt (2026-11-27, stier med æ, ø og å): `tjek_config.py`, `analyse_v2.3.py --max-trips`, `turtabel_v1.2.py` og `pytest` på én testfil; alle virkede. Resten af README's kommandoer er ikke kørt i 5.1.
+1. **En eksport uden "Alle kolonner"**: om den lange tur-nøgle så stadig kommer med forrest i `List.csv` (afsnit 4.1).
+2. **Filtype Excel** i eksportdialogen, og hvad en gemt profil husker (afsnit 2).
+3. **Andre datoformater og andre HAFAS-versioner.** Andre kolonnenavne kan læses med `kolonner:` i config (afsnit 6); det er afprøvet på en kopi af en rigtig eksport med omdøbte kolonner, men ikke på en eksport fra en anden HAFAS-version eller med engelsk brugerflade. HAFAS' versionsnummer står ikke i eksportfilerne.
+4. **Windows PowerShell 5.1.** Kommandoerne i README er kørt i PowerShell 7. I Windows PowerShell 5.1 er et udvalg kørt (2026-11-27, stier med æ, ø og å): `tjek_config.py`, `analyse_v2.3.py --max-trips`, `turtabel_v1.2.py` og `pytest` på én testfil; alle virkede. Resten af README's kommandoer er ikke kørt i 5.1.
