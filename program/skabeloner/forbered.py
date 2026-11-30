@@ -16,6 +16,7 @@ Functionality:
     info: skriver analysetype, perioder, strækninger og om der er elementer som NØGLE=værdi (læses af koer_analyse.bat).
 Uses: pandas, pyyaml (som resten af værktøjet); tjek_config.py (geometri, analysetype); ..\\lav_vejkort.py (kort).
 Dependencies: config.yaml i analysemappen. Kaldes af koer_analyse.bat.
+Kolonner: navnene i datafilerne tages fra config'ens kolonner: (tjek_config.kolonnenavne), ellers HAFAS-navnene.
 Debugging points: stopnavne læser kun stop-rækker (Stop-nummer udfyldt). Varierer turene (fx kortere ture), bruges
     den hyppigste rækkefølge; antallet af ture med den står i filen. Stoppenes position er medianen af de planlagte
     koordinater pr. retning og stopnavn (samme navn kan ligge på hver side af vejen). Cachen genbruges, så længe
@@ -102,28 +103,40 @@ def laes_stop(cfg_sti, cfg, brug_cache=True):
                 return c["retninger"]
         except yaml.YAMLError:
             pass
+    # Kolonnenavnene i brugerens filer (kolonner: i config; ellers HAFAS-navnene)
+    KN = TJ.kolonnenavne(cfg)
+    L_TUR, L_RET = KN["list"]["Turnummer"], KN["list"]["Retningsflag"]
+    D_TUR, D_NAVN, D_NR = KN["details"]["Turreference"], KN["details"]["Stop-navn"], KN["details"]["Stop-nummer"]
+    D_LAT, D_LON = KN["details"]["Breddegrad (PLANLAGT)"], KN["details"]["Længdegrad (PLANLAGT)"]
     liste = rens(pd.read_csv(lst, sep=";", encoding="utf-8", dtype=str))
-    retning = dict(zip(liste["Turnummer"].str.strip(), liste["Retningsflag"].str.strip().str.split(".").str[0]))
-    kol = ["Turreference", "Stop-navn", "Stop-nummer", "Breddegrad (PLANLAGT)", "Længdegrad (PLANLAGT)"]
+    mangler_l = [k for k in (L_TUR, L_RET) if k not in liste.columns]
+    if mangler_l:
+        sys.exit(f"{lst.name} mangler kolonner: {mangler_l}. Kør valg 7 (tjek af config.yaml): det viser filens "
+                 "kolonner og forslag. Hedder de noget andet i din fil, så skriv dem under kolonner: i config.yaml.")
+    retning = dict(zip(liste[L_TUR].str.strip(), liste[L_RET].str.strip().str.split(".").str[0]))
+    kol = [D_TUR, D_NAVN, D_NR, D_LAT, D_LON]
     hoved = list(pd.read_csv(det, sep=";", encoding="utf-8", nrows=0).columns)
     brug = [c for c in hoved if c.strip().strip('"').strip() in kol]
     if len(brug) < len(kol):
-        sys.exit(f"Details.csv mangler kolonner: {sorted(set(kol) - {c.strip().strip(chr(34)).strip() for c in hoved})}")
+        rene = {c.strip().strip(chr(34)).strip() for c in hoved}
+        sys.exit(f"{det.name} mangler kolonner: {[k for k in kol if k not in rene]}. Kør valg 7 (tjek af config.yaml): "
+                 "det viser filens kolonner og forslag. Hedder de noget andet i din fil, så skriv dem under kolonner: "
+                 "i config.yaml.")
     stykker = []
     for ch in pd.read_csv(det, sep=";", encoding="utf-8", usecols=brug, dtype=str, chunksize=500_000):
         ch = rens(ch)
-        stykker.append(ch[ch["Stop-nummer"].notna() & (ch["Stop-nummer"].str.strip() != "")])
+        stykker.append(ch[ch[D_NR].notna() & (ch[D_NR].str.strip() != "")])
     df = pd.concat(stykker, ignore_index=True)
-    df["Stop-navn"] = df["Stop-navn"].str.strip()
-    for c in ("Breddegrad (PLANLAGT)", "Længdegrad (PLANLAGT)"):
+    df[D_NAVN] = df[D_NAVN].str.strip()
+    for c in (D_LAT, D_LON):
         df[c] = pd.to_numeric(df[c].str.replace(",", "."), errors="coerce")
-    df["retning"] = df["Turreference"].str.strip().map(retning)
+    df["retning"] = df[D_TUR].str.strip().map(retning)
     ud = {}
     for r in sorted(x for x in df["retning"].dropna().unique() if x in ("1", "2")):
         dr = df[df["retning"] == r]
-        sek = Counter(tuple(g["Stop-navn"]) for _, g in dr.groupby("Turreference", sort=False))
+        sek = Counter(tuple(g[D_NAVN]) for _, g in dr.groupby(D_TUR, sort=False))
         (raekke, n), ture = sek.most_common(1)[0], sum(sek.values())
-        pos = dr.groupby("Stop-navn")[["Breddegrad (PLANLAGT)", "Længdegrad (PLANLAGT)"]].median()
+        pos = dr.groupby(D_NAVN)[[D_LAT, D_LON]].median()
         stop, set_ = [], set()
         for navn in raekke:
             if navn in set_ or navn not in pos.index:

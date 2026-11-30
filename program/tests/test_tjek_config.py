@@ -41,13 +41,19 @@ GYLDIG = {
 }
 
 
+# Første række i en HAFAS-eksport med de kolonner, værktøjet bruger (1.13: tjek_config læser kolonnerne)
+HOVED = {"Details.csv": '"\tTurreference";"\tStop-navn";"\tStop-nummer";"\tBreddegrad (PLANLAGT)";"\tLængdegrad (PLANLAGT)";'
+                        '"\tAnkomst-dato (REALTID)";"\tAnkomst-tid (REALTID)";"\tProjektion"\n',
+         "List.csv": '"\tTurnummer";"\tKøredag";"\tRetningsflag"\n'}
+
+
 def _skriv(mappe, cfg=None, tekst=None, data=True):
     m = Path(mappe)
     if data:
         for p in ("A", "B"):
             (m / "data" / p).mkdir(parents=True, exist_ok=True)
             for f in ("Details.csv", "List.csv"):
-                (m / "data" / p / f).write_text("x\n", encoding="utf-8")
+                (m / "data" / p / f).write_text(HOVED[f], encoding="utf-8")
     sti = m / "config.yaml"
     sti.write_text(tekst if tekst is not None else yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
     return sti
@@ -94,7 +100,7 @@ def test_eksisterende_configs_godkendes():
         for p in ("data_A", "data_B"):
             (m / p).mkdir()
             for f in ("Details.csv", "List.csv"):
-                (m / p / f).write_text("x\n", encoding="utf-8")
+                (m / p / f).write_text(HOVED[f], encoding="utf-8")
         sti = m / "config.yaml"
         shutil.copyfile(PK / "eksempler" / "config_kvaglundvej.yaml", sti)
         t = T.tjek(sti)

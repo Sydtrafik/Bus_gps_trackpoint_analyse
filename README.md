@@ -15,8 +15,11 @@ og du skriver ingen kommandoer: du udfylder en fil og dobbeltklikker.
 - **Køretid gennem et kryds**, stykke for stykke (før køen, stoplinjen, i krydset, efter krydset).
 
 **Data:** værktøjet er udviklet og afprøvet med eksport fra HAFAS (`Details.csv` og `List.csv`).
-GPS-data fra andre systemer skal først have de samme kolonner
-([eksportvejledningen](vejledning/eksportvejledning_HAFAS.md), afsnit 4); det er ikke afprøvet.
+Hedder kolonnerne noget andet i dine filer (anden HAFAS-version eller et andet system med de samme
+oplysninger), så skriv navnene under `kolonner:` i `config.yaml` (afsnit 10 i filen). Valg 7 i
+`koer_analyse.bat` viser, hvilke kolonner der mangler, og hvad filen har
+([eksportvejledningen](vejledning/eksportvejledning_HAFAS.md), afsnit 4 og 6). Data fra andre
+systemer end HAFAS er ikke afprøvet.
 
 
 ## Kom i gang

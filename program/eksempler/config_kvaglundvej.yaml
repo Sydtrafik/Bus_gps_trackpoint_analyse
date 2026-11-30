@@ -1,11 +1,11 @@
 # ==============================================================================
 # Udfyldt eksempel: Kvaglundvej (bybus 3A, Esbjerg), vejbump før/efter.
-# Bruges til analyse_v2.2.py, komfort_v1.0.py, zonetid.py og rapport\lav_rapportdata.py.
+# Bruges til analyse_v2.3.py, komfort_v1.0.py, zonetid.py og rapport\lav_rapportdata.py.
 #
 # Stier til data er pladsholdere (rådata følger ikke med pakken): ret dem til dine egne
 # eksportfiler. Alle parametre med forklaring: ../config_eksempel.yaml.
 #
-# analyse_v2.2.py kender ikke nøglerne elementer, udvalg, zonetid og rapport og skriver en
+# analyse_v2.3.py kender ikke nøglerne elementer, udvalg, zonetid og rapport og skriver en
 # harmløs advarsel om "ukendte nøgler i config ignoreres". De læses af zonetid.py og rapport\.
 # ==============================================================================
 

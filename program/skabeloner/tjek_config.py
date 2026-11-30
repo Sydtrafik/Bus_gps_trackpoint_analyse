@@ -5,15 +5,20 @@ Functionality: læser config.yaml (den nemme vej, men også gamle og fulde confi
     og stavefejl (med forslag), pladsholder-koordinater, punkt- og distance-id'er der ikke findes, manglende eller
     tomme stop pr. retning, datoer i forkert format eller omvendt rækkefølge, manglende datafiler, elementer uden
     for strækningen, kryds-config med komfort-krav m.m. Fejl stopper kørslen (exit 1); advarsler gør ikke (exit 0).
+    Kolonner: sektionen kolonner: (ukendte nøgler, tomme eller dobbelte navne) og første række i hver datafil, der
+    læses i trinnet: mangler en påkrævet kolonne (eller en mappet kolonne, eller alle dato- eller tidskolonner), siger
+    tjekket hvilken i hvilken fil, viser filens kolonner og foreslår det nærmeste navn.
     --trin stopnavne er mildere: pladsholder-punkter og -stop er kun advarsler, og kun data for periode A tjekkes.
 Uses: kun standardbiblioteket og pyyaml. Kaldes af koer_analyse.bat før valg 1-4 og som valg 7.
 Dependencies: ingen andre filer. stoppesteder_hafas.yaml i resultat\\ (fra forbered.py stopnavne) bruges, hvis den
     findes, til at tjekke stopnavnene mod data.
 Debugging points: nøglesættet er samlet fra analyse_v2.2.py (DEFAULTS), komfort_v1.0.py (DEFAULTS), komfort_v1.1.py,
     zonetid.py, rapport\\lav_rapportdata_v1.2.py, byg_rapport.py og lav_kryds_rapport.py; tests\\test_tjek_config.py
-    sammenligner det med programmernes DEFAULTS. Får et program en ny nøgle, så tilføj den her.
+    sammenligner det med programmernes DEFAULTS. Får et program en ny nøgle, så tilføj den her. KOLONNER skal svare
+    til COLUMNS i analyse_v2.3.py og LISTE_NOEGLER i turtabel_v1.2.py (tests\\test_kolonnemapping.py).
 """
 import argparse
+import csv
 import datetime as dt
 import difflib
 import math
@@ -38,7 +43,7 @@ ANALYSE_PARAMS = {
     "max_trips_rows_per_trip", "summary_only_empty_log", "summary_exclude_flags", "quality_day_share", "percentiles",
     "export_segments"}
 SEKTIONER = {"analysetype", "periods", "data", "points", "point_order", "distances", "stops", "komfort",
-             "straekninger", "elementer", "udvalg", "zonetid", "rapport"}
+             "straekninger", "elementer", "udvalg", "zonetid", "rapport", "kolonner"}
 TOP = SEKTIONER | ANALYSE_PARAMS
 KOMFORT = {"fra", "til", "laengde_m", "korridor_margin_m", "korridor_sideafstand_m", "fuld_passage_margin_m", "max_hul_s",
            "gitter_s", "sg_vindue_s", "sg_orden", "kant", "taerskler_ms2", "haendelse_min_s", "stillestand_kmh", "std_ddof",
@@ -59,6 +64,18 @@ RAPPORT = {"titel", "undertitel", "emne", "straekning_tekst", "straekning_navn",
 VEJ = {"vejtype", "hastighed", "bumptype", "andre_foranstaltninger"}
 STOPPESTED = {"navn", "retning", "lat", "lon", "straekning"}
 RETNINGER = ("direction_1", "direction_2")
+# Kolonnerne i HAFAS-eksporten, som værktøjet læser, og om de er påkrævede (som COLUMNS i analyse_v2.3.py og
+# LISTE_NOEGLER i turtabel_v1.2.py; tests\test_kolonnemapping.py tjekker, at de er ens). Nøglerne under kolonner: i
+# config er disse navne; værdien er kolonnens navn i brugerens fil. Påkrævet: analysen stopper uden den.
+KOLONNER = {
+    "details": {"Turreference": True, "Stop-navn": True, "Stop-nummer": True, "Breddegrad (PLANLAGT)": True,
+                "Længdegrad (PLANLAGT)": True, "Projektion": False},
+    "list": {"Turnummer": True, "Retningsflag": True, "Køredag": False, "Turnummer (planlagt)": False, "Rute nr.": False},
+}
+KOLONNE_FIL = {"details": ("details_csv", "Details.csv"), "list": ("list_csv", "List.csv")}
+# Standard for date_columns og time_columns (som DEFAULTS i analyse_v2.3.py): mindst én af hver skal findes.
+DATO_KOLONNER = ["Ankomst-dato (REALTID)", "Afgangs-dato (REALTID)", "Ankomst-dato (PLANLAGT)"]
+TID_KOLONNER = ["Tid (REALTID) (+sekunder)", "Ankomst-tid (REALTID)", "Afgangs-tid (REALTID) (+sekunder)", "Tid (PLANLAGT)"]
 DATO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID = re.compile(r"^[A-Za-z0-9_-]+$")
 STOP_PLADSHOLDER = re.compile(r"^Stop (før|efter) .*\(By\)$")
@@ -122,6 +139,28 @@ def koer_perioder(cfg):
     per = cfg.get("periods") if isinstance(cfg.get("periods"), dict) else {}
     data = cfg.get("data") if isinstance(cfg.get("data"), dict) else {}
     return sorted(p for p in per if isinstance(per[p], dict) and isinstance(data.get(f"Periode_{p}"), dict))
+
+
+def kolonnenavne(cfg):
+    """{'details': {HAFAS-navn: navn i filen}, 'list': {...}} for alle værktøjets kolonner: HAFAS-navnet, medmindre
+    kolonner: i config siger andet. Ugyldige linjer ignoreres her (tjekket melder dem)."""
+    ud = {fil: {k: k for k in navne} for fil, navne in KOLONNER.items()}
+    sek = cfg.get("kolonner") if isinstance(cfg, dict) else None
+    if isinstance(sek, dict):
+        for fil, m in sek.items():
+            if fil in ud and isinstance(m, dict):
+                for k, v in m.items():
+                    if k in ud[fil] and isinstance(v, str) and v.strip():
+                        ud[fil][k] = v.strip()
+    return ud
+
+
+def laes_header(fil):
+    """Kolonnenavnene i en CSV-fils første række (';', UTF-8), renset for HAFAS' tabulator og anførselstegn."""
+    with open(fil, encoding="utf-8-sig", newline="") as f:
+        linje = f.readline()
+    raekke = next(csv.reader([linje], delimiter=";"), [])
+    return [c.strip().strip('"').strip() for c in raekke]
 
 
 def er_tal(v):
@@ -232,6 +271,7 @@ class Tjek:
         self.ukendte(cfg, TOP, "")
         self.analysetype()
         self.periods_og_data()
+        self.kolonner()
         self.points()
         self.point_order_distances()
         self.stops()
@@ -252,6 +292,7 @@ class Tjek:
 
     # perioder, datoer og data
     def periods_og_data(self):
+        self.datafiler = []                        # (hvor, details_csv/list_csv, sti) for filer, der læses i dette trin
         per = self.cfg.get("periods")
         if not isinstance(per, dict) or not per:
             self.F("periods", "Sektionen mangler eller er tom.", "Skriv periode A (og evt. B) med name, start og end, som i skabelonen.")
@@ -317,6 +358,110 @@ class Tjek:
                 if not fil.exists():
                     self.F(f"{hvor} > {f}", f"Filen findes ikke: {fil}",
                            f"Læg HAFAS-eksporten ({fil.name}) i {fil.parent}, eller ret stien.")
+                elif fil.is_file():
+                    self.datafiler.append((f"{hvor} > {f}", f, fil))
+
+    # kolonner: mapping i config og kolonnerne i datafilernes første række
+    def kolonner(self):
+        sek = self.cfg.get("kolonner")
+        if sek is not None and not isinstance(sek, dict):
+            self.F("kolonner", "Skal være en sektion med details: og/eller list: (eller slettes).",
+                   'Fx  kolonner:  og under den  details:  med linjer som  Turreference: "TripRef"')
+            sek = {}
+        sek = sek or {}
+        self.ukendte(sek, set(KOLONNER), "kolonner")
+        for fil, m in sek.items():
+            if fil not in KOLONNER or m is None:
+                continue
+            hvor = f"kolonner > {fil}"
+            if not isinstance(m, dict):
+                self.F(hvor, "Skal have én linje pr. kolonne: værktøjets navn, kolon og navnet i din fil.",
+                       f'Fx  {next(iter(KOLONNER[fil]))}: "Navn i filen"')
+                continue
+            self.ukendte(m, set(KOLONNER[fil]), hvor)
+            brugt = {}
+            for k, v in m.items():
+                if k not in KOLONNER[fil]:
+                    continue
+                if not isinstance(v, str) or not v.strip():
+                    self.F(f"{hvor} > {k}", f"Navnet i din fil mangler eller er ikke tekst (er: {v}).",
+                           f'Skriv kolonnens navn i din fil i anførselstegn, fx  {k}: "Navn i filen"')
+                    continue
+                if v.strip() in brugt:
+                    self.F(f"{hvor} > {k}", f'"{v.strip()}" står både ved {brugt[v.strip()]} og {k}.',
+                           "Én kolonne i filen kan kun svare til én af værktøjets kolonner. Ret den ene.")
+                brugt[v.strip()] = k
+        navne = kolonnenavne(self.cfg)
+        datoer = self.cfg.get("date_columns") if isinstance(self.cfg.get("date_columns"), list) else DATO_KOLONNER
+        tider_ = self.cfg.get("time_columns") if isinstance(self.cfg.get("time_columns"), list) else TID_KOLONNER
+        # Hver kolonne i filen må kun bruges til én ting (som analyse_v2.3.py): et mappet navn må ikke være en anden
+        # af værktøjets kolonner, der ikke er mappet, eller en dato- eller tidskolonne. To mappede er meldt ovenfor.
+        for fil in KOLONNER:
+            eff = {}
+            for k in KOLONNER[fil]:
+                n = navne[fil][k]
+                if n in eff and (navne[fil][eff[n]] == eff[n] or n == k):
+                    umappet = eff[n] if navne[fil][eff[n]] == eff[n] else k
+                    self.F(f"kolonner > {fil}", f'Kolonnen "{n}" ville blive brugt både som {eff[n]} og som {k}.',
+                           f"Ret navnet, eller skriv også {umappet}s navn i din fil under kolonner > {fil}.")
+                eff.setdefault(n, k)
+            if fil == "details":
+                for c in list(datoer) + list(tider_):
+                    k = eff.get(str(c).strip())
+                    if k is not None and navne[fil][k] != k:
+                        self.F(f"kolonner > details > {k}", f'"{c}" står også i date_columns/time_columns.',
+                               "Én kolonne i filen kan kun bruges til én ting. Ret navnet.")
+        tider = self.cfg.get("time_columns") if isinstance(self.cfg.get("time_columns"), list) else TID_KOLONNER
+        for hvor, f, sti in self.datafiler:
+            fil = "details" if f == "details_csv" else "list"
+            try:
+                har = laes_header(sti)
+            except UnicodeDecodeError:
+                self.F(hvor, f"{sti.name} er ikke gemt som UTF-8.", "Eksportér filen igen som CSV med tegnsættet UTF-8 "
+                       "(se vejledning\\eksportvejledning_HAFAS.md, afsnit 3).")
+                continue
+            except OSError as e:
+                self.F(hvor, f"{sti.name} kan ikke læses ({e}).", "Luk filen, hvis den er åben i Excel, og kør igen.")
+                continue
+            har_set = set(har)
+            # forslag kun blandt kolonner, værktøjet ikke allerede bruger (ellers foreslås fx Længdegrad for Breddegrad)
+            brugt = set(navne[fil].values()) | ({str(c).strip() for c in datoer + tider} if fil == "details" else set())
+            andre = [c for c in har if c not in brugt]
+            mangler = []                           # (værktøjets navn, navn i filen, mappet); mappet None = dato/tid
+            for k, paakraevet in KOLONNER[fil].items():
+                navn = navne[fil][k]
+                mappet = navn != k
+                if navn not in har_set and (paakraevet or mappet):    # en mappet valgfri kolonne skal også findes
+                    mangler.append((k, navn, mappet))
+            if fil == "details":
+                for art, liste in (("dato", datoer), ("tids", tider)):
+                    if not any(str(c).strip() in har_set for c in liste):
+                        mangler.append((f"{art}-kolonne", " eller ".join(f'"{c}"' for c in liste), None))
+            if not mangler:
+                if fil == "details" and navne[fil]["Projektion"] not in har_set:
+                    self.A(hvor, f'{sti.name} har ikke den valgfri kolonne "{navne[fil]["Projektion"]}"; '
+                           "projektions-flaget udelades.")
+                if fil == "list" and navne[fil]["Køredag"] not in har_set:
+                    self.A(hvor, f'{sti.name} har ikke den valgfri kolonne "{navne[fil]["Køredag"]}"; Køredag bliver tom.')
+                continue
+            goer = []
+            for k, navn, mappet in mangler:
+                if mappet is None:
+                    goer.append(f"Mindst én {k} skal findes: {navn} (ret date_columns/time_columns i config, "
+                               "hvis den hedder noget andet).")
+                    continue
+                forslag = difflib.get_close_matches(navn, andre, n=1, cutoff=0.6)
+                f_tekst = f' Nærmeste i filen: "{forslag[0]}".' if forslag else ""
+                if mappet:
+                    goer.append(f'"{navn}" (værktøjets "{k}", sat under kolonner > {fil}) findes ikke.{f_tekst} '
+                               f"Ret navnet under kolonner > {fil} > {k}.")
+                else:
+                    goer.append(f'"{k}" findes ikke.{f_tekst} Hedder den noget andet i din fil, så skriv under '
+                               f'kolonner: > {fil}:  {k}: "<navnet i filen>"')
+            goer.append(f"Filen har kolonnerne: {', '.join(har) if har else '(ingen)'}.")
+            beskriv = [(f'"{n}" (værktøjets "{k}")' if m else (f'"{k}"' if m is not None else k)) for k, n, m in mangler]
+            self.F(hvor, f"{sti.name} mangler {len(mangler)} kolonne{'r' if len(mangler) > 1 else ''}, "
+                   f"som værktøjet skal bruge: " + ", ".join(beskriv) + ".", "\n          ".join(goer))
 
     def dato(self, v, hvor):
         if isinstance(v, dt.datetime):

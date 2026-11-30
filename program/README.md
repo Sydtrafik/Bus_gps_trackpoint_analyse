@@ -7,7 +7,7 @@ Python-værktøj fra Sydtrafik, pakket til deling. Det måler bussers **køretid
 **Anvendelser:**
 - **Før og efter en vejændring** (hovedanvendelsen): ekstra køretid pr. element, fart og komfort.
 - **Én periode, uden før-måling:** hvordan bussen påvirkes, og hvordan der køres på en strækning i dag: fartprofil, opbremsning og acceleration, og hvor bussen standser (afsnit "Én periode").
-- **Køretid gennem et kryds** (den nemme vej med `analysetype: kryds`, eller kommandoerne): læg flere punkter langs bussens vej i én retning, fx et punkt et godt stykke før krydset (før køen), et ved stoplinjen, et ude i krydset, et på vejen efter krydset og evt. et længere ude. Brug kun den retning under `point_order` og `stops` (ture i den anden retning kasseres som `ingen_point_order_direction_<n>`), og én `distances`-linje pr. stykke. Så giver `result.csv` køretiden pr. stykke pr. tur, og `segmenter.csv` hvert ping med fart og tidspunkt. Punkterne matches på nærmeste ping i rækkefølge, så sving går fint; men komfort, fartprofil, zonetid og rapporten antager en ret strækning og skal ikke bruges her. Fokus er køretiden pr. stykke (p1-p2, p2-p3 osv.), ikke en beregnet ventetid. Vil man se, hvad trafikken koster, sammenligner man grupper af ture fra samme udtræk, fx tidspunkter med meget let og meget tung trafik; det er et valg i analysen og rapporten, ikke grænseværdier i beregningen. Den anden retning er sin egen køretid med egne punkter. `turtabel.py` giver køretid pr. stykke og tidspunkt ved hvert punkt i én række pr. tur og et overblik pr. time (trin 6b). `rapport\lav_kryds_rapport.py` laver en rapport (én HTML-fil) med køretid pr. stykke over døgnet, pr. rute og pr. planlagt tur, for én periode eller før/efter. Opsætning, config-skabelon og kommandoer: afsnittet "Kryds: køretid pr. stykke i én retning" under trin 10.
+- **Køretid gennem et kryds** (den nemme vej med `analysetype: kryds`, eller kommandoerne): læg flere punkter langs bussens vej i én retning, fx et punkt et godt stykke før krydset (før køen), et ved stoplinjen, et ude i krydset, et på vejen efter krydset og evt. et længere ude. Brug kun den retning under `point_order` og `stops` (ture i den anden retning kasseres som `ingen_point_order_direction_<n>`), og én `distances`-linje pr. stykke. Så giver `result.csv` køretiden pr. stykke pr. tur, og `segmenter.csv` hvert ping med fart og tidspunkt. Punkterne matches på nærmeste ping i rækkefølge, så sving går fint; men komfort, fartprofil, zonetid og rapporten antager en ret strækning og skal ikke bruges her. Fokus er køretiden pr. stykke (p1-p2, p2-p3 osv.), ikke en beregnet ventetid. Vil man se, hvad trafikken koster, sammenligner man grupper af ture fra samme udtræk, fx tidspunkter med meget let og meget tung trafik; det er et valg i analysen og rapporten, ikke grænseværdier i beregningen. Den anden retning er sin egen køretid med egne punkter. `turtabel_v1.2.py` giver køretid pr. stykke og tidspunkt ved hvert punkt i én række pr. tur og et overblik pr. time (trin 6b). `rapport\lav_kryds_rapport.py` laver en rapport (én HTML-fil) med køretid pr. stykke over døgnet, pr. rute og pr. planlagt tur, for én periode eller før/efter. Opsætning, config-skabelon og kommandoer: afsnittet "Kryds: køretid pr. stykke i én retning" under trin 10.
 - **Pr. tur:** `turtabel.csv` (trin 6b) har én række pr. tur med periode, dato, ugedag, dagtype, time, retning, rute, planlagt turnummer, køretid pr. stykke og tidspunkt ved hvert punkt. Eneste kilde er HAFAS-eksporten (analysens output og `List.csv`); der slås ikke op i andre kilder. `overblik.md` viser køretiden pr. stykke pr. time og periode (median og p25-p75). Strækningsrapporten fordeler ikke på tid på dagen; det gør kryds-rapporten. Rådata og tur-id'er må ikke med i filer, der deles (AGENTS regel 3); `turtabel.csv` har tur-id og er til egen udforskning.
 
 *Dette er den tekniske reference (i `program\`). Som bruger starter du med [README.md](../README.md) i værktøjsmappen.*
@@ -79,8 +79,8 @@ Ved en ny version af pakken erstatter du hele værktøjsmappen. Analysemapperne 
 |---|---|---|
 | 1 | Eksportér `List.csv` og `Details.csv` fra HAFAS pr. periode | rådata (følger ikke med pakken) |
 | 2 | Kopiér `config_eksempel.yaml`, ret perioder, stier, stopnavne, punkter, elementer | `min_config.yaml` |
-| 3 | `analyse_v2.2.py --period A\|B --export-segments` | `result.csv`, `kvalitet.md`, `segmenter.csv` |
-| 3b | `turtabel.py` | `turtabel.csv` (én række pr. tur til Excel/Power BI), `overblik.md`/`.csv` (køretid pr. stykke pr. time og periode) |
+| 3 | `analyse_v2.3.py --period A\|B --export-segments` | `result.csv`, `kvalitet.md`, `segmenter.csv` |
+| 3b | `turtabel_v1.2.py` | `turtabel.csv` (én række pr. tur til Excel/Power BI), `overblik.md`/`.csv` (køretid pr. stykke pr. time og periode) |
 | 4 | `komfort_v1.1.py` | `komfort.csv` (komfort pr. tur; `komfort_<id>.csv` ved flere strækninger) |
 | 5 | `zonetid.py` | `zonetid.json`/`.md` (ekstra køretid pr. element, interval; uden B: tid pr. zone) |
 | 6 | `rapport\lav_rapportdata_v1.3.py` (bruger `turtabel.csv` og `segmenter.csv`) og `rapport\byg_rapport.py` | `rapport.html` (én fil, med valg for dage, rute og time) |
@@ -101,7 +101,7 @@ Trin 3-6 kan køres med kun periode A: analyse af ét område uden sammenligning
 - Rettidighed eller forsinkelse (kolonner om forsinkelse læses ikke).
 - Vejlængde. Alle afstande er luftlinje (haversine) mellem GPS-position og punkt.
 - Passagerernes oplevelse. Komfort er afledt af GPS-positioner (ingen accelerometer); tærsklerne kommer fra litteraturen om stående passagerer.
-- Mere end to perioder pr. kørsel (A og B; B kan udelades). Andre kolonnenavne end HAFAS' egne (kolonnemapping findes ikke endnu).
+- Mere end to perioder pr. kørsel (A og B; B kan udelades). Andre kolonnenavne end HAFAS' egne kan læses med `kolonner:` i config (afsnit 5c); data fra andre systemer end HAFAS er ikke afprøvet.
 
 Nøjagtighed og svagheder: afsnit 8.
 
@@ -111,7 +111,7 @@ Nøjagtighed og svagheder: afsnit 8.
 - `pandas`, `numpy`, `pyyaml`. Testet med pandas 2.2.3, numpy 2.2.5, pyyaml 6.0.2. `tqdm` er valgfri (fremdriftsbjælke). `pytest` er valgfri (testene kan køres uden).
 - Installation: `python -m pip install -r requirements.txt` (fil i denne mappe).
 - Rapporten kræver ingen ekstra pakker (ECharts ligger i `rapport\vendor\`, vejkortet i `vejkort.js`/`vejkort.css`). `playwright` er valgfri og bruges kun af browsertesten i `tests\test_rapport.py`.
-- RAM: `analyse_v2.2.py` læser `Details.csv` i bidder og holder kun rækkerne mellem de to stop. Målt på en bærbar pc i 2026: højst 1,2-1,7 GB pr. periode ved ca. 9 mio. rækker (1,3-1,5 GB) og højst 2,2 GB ved 24 mio. rækker (3,4 GB). Den forrige `analyse_v2.1.py` holdt hele filen (ca. 6 GB ved 9 mio. rækker, ca. 20 GB ved 3,4 GB).
+- RAM: `analyse_v2.3.py` (som v2.2) læser `Details.csv` i bidder og holder kun rækkerne mellem de to stop. Målt på en bærbar pc i 2026: højst 1,2-1,7 GB pr. periode ved ca. 9 mio. rækker (1,3-1,5 GB) og højst 2,2 GB ved 24 mio. rækker (3,4 GB). Den forrige `analyse_v2.1.py` holdt hele filen (ca. 6 GB ved 9 mio. rækker, ca. 20 GB ved 3,4 GB).
 - Tid: ca. 4-8 min pr. periode ved 9 mio. rækker og ca. 9 min ved 24 mio. rækker, afhængigt af maskinen (to gennemløb af filen; v2.1 brugte ca. 2 min ved 9 mio. rækker). Hele kæden for to perioder (valg 3 i `koer_analyse.bat`): 16 min på Kvaglundvej. Testene: 1-4 min.
 - Kommandoerne nedenfor er PowerShell (testet i PowerShell 7). Sæt `PYTHONUTF8=1`, så æ, ø og å ikke giver fejl.
 
@@ -132,11 +132,12 @@ Værktøjsmappens rod har kun det, brugeren selv rører. Alt andet ligger i `vej
 | `vejledning\` | `formidling_og_grafik.md` | Guide til rapporttype, budskab, titler, tekst, grafer, farver og tjek før deling. |
 | `vejledning\` | `kilder\README.md`, `kilder\bumptyper\` | Gældende vejregler om bump og busser (status, version, indhold og bilag), ældre målinger af fart, G-påvirkning og chaufførpåvirkning, og tegninger af hver bumptype til rapporter. Læs den, før en analyse bruges i en konkret sag. |
 | `program\` | `skabeloner\` | `config.yaml` (den fulde config med guide: UDFYLD / KAN SLETTES / RØR IKKE, og eksempler), `koer_analyse.bat` (kører trinene med en menu), `ny_analyse.py`, `tjek_config.py` (tjekker config'en før kørsel) og `forbered.py` (stoppesteder pr. retning med forslag, fundne stoppesteder, `kontrolkort.html`, og `resultat\config_beregnet.yaml` med bump-vinduer ud fra `radius_m`). `config.yaml` og `koer_analyse.bat` kopieres ind i analysemappen af `ny_analyse.bat`; ret dem ikke her. |
-| `program\` | `analyse_v2.2.py` | Hovedværktøjet. Læser HAFAS-eksporten og config og skriver resultater. Læser store filer i bidder. |
+| `program\` | `analyse_v2.3.py` | Hovedværktøjet. Læser HAFAS-eksporten og config og skriver resultater. Læser store filer i bidder. Læser andre kolonnenavne via `kolonner:` (afsnit 5c). |
+| `program\` | `analyse_v2.2.py` | Forrige version: samme resultater uden `kolonner:`. Bliver i pakken som reference. |
 | `program\` | `analyse_v2.1.py` | Forrige version med samme resultater; holder hele `Details.csv` i hukommelsen. Bliver i pakken som reference (afsnit 11). |
 | `program\` | `komfort_v1.1.py` | Komfort-trin for en eller flere strækninger. Læser `segmenter.csv` fra hovedværktøjet. Bruger `komfort_v1.0.py` til beregningen. |
 | `program\` | `komfort_v1.0.py` | Komfort-beregningen for én strækning. Den er verificeret og rettes ikke (afsnit 11), derfor er v1.1 en tynd indpakning om den og ikke en erstatning; begge skal være der. |
-| `program\` | `turtabel.py` | Turtabel-trin: én række pr. tur (køretid pr. stykke, tidspunkt pr. punkt, time, ugedag, rute) og et overblik pr. time og periode. Ændrer ingen beregning. |
+| `program\` | `turtabel_v1.2.py` | Turtabel-trin: én række pr. tur (køretid pr. stykke, tidspunkt pr. punkt, time, ugedag, rute) og et overblik pr. time og periode. Ændrer ingen beregning. Læser rute og planlagt turnummer via `kolonner:`. Forrige version: `turtabel.py` (v1.1, samme output uden `kolonner:`). |
 | `program\` | `zonetid.py` | Zonetid-trin: ekstra køretid fordelt på elementer og øvrig strækning, med interval. |
 | `program\` | `lav_konklusion.py`, `lav_konklusioner_html.py`, `lav_vejkort.py` | Konklusionsfil med rapportens nøgletal (fra `rapportdata.json` eller kryds-`overblik.csv`), vejkort pr. analyse fra OpenStreetMap (`analyser\kort\`) og oversigten over alle filer i `analyser\` (`nationale_analysekonklusioner.md`/`.html`); trin 10. |
 | `program\` | `rapport\lav_rapportdata_v1.3.py` (forrige: `lav_rapportdata_v1.2.py`), `standsning_v1.0.py` | Samler `result.csv`, `komfort.csv`, `segmenter.csv`, `turtabel.csv`, `zonetid.json` og config til én `rapportdata.json`, også pr. dagtype, rute og time. Bruges af `koer_analyse.bat`. |
@@ -150,23 +151,23 @@ Værktøjsmappens rod har kun det, brugeren selv rører. Alt andet ligger i `vej
 | `program\` | `VERSION` | Pakkens version (afsnit 11). |
 | `program\` | `requirements.txt` | Python-pakker. |
 | `program\` | `CHANGELOG.md` | Hvad v2.0, v2.1, v2.2, komfort_v1.0 og pakken ændrer. |
-| `program\` | `tests\` | Syntetiske tests (`test_v2.py`, `test_komfort.py`, `test_komfort_v11.py`, `test_zonetid.py`, `test_turtabel.py`, `test_kryds_rapport.py`, `test_rapport.py`, `test_rapport_v12.py`, `test_rapport_v13.py`, `test_ny_analyse.py`, `test_forbered.py`, `test_konklusioner_html.py`, `test_lav_konklusion.py`, `test_vejkort.py`, `test_tjek_config.py`, `test_python310.py`). |
+| `program\` | `tests\` | Syntetiske tests (`test_v2.py`, `test_komfort.py`, `test_komfort_v11.py`, `test_zonetid.py`, `test_turtabel.py`, `test_kryds_rapport.py`, `test_rapport.py`, `test_rapport_v12.py`, `test_rapport_v13.py`, `test_ny_analyse.py`, `test_forbered.py`, `test_konklusioner_html.py`, `test_lav_konklusion.py`, `test_vejkort.py`, `test_tjek_config.py`, `test_kolonnemapping.py`, `test_python310.py`). |
 
 ## 4. Kom i gang, trin for trin
 
-I alle eksempler er `$V` mappen `program\` i værktøjsmappen (der, hvor `analyse_v2.2.py` ligger), og `<projektmappe>` din egen arbejdsmappe for strækningen. Sæt dem én gang pr. PowerShell-vindue:
+I alle eksempler er `$V` mappen `program\` i værktøjsmappen (der, hvor `analyse_v2.3.py` ligger), og `<projektmappe>` din egen arbejdsmappe for strækningen. Sæt dem én gang pr. PowerShell-vindue:
 
 ```powershell
 $env:PYTHONUTF8 = "1"
 $V = "<sti til værktøjsmappe>\program"
 $P = "<sti til projektmappe>"
 python -m pip install -r "$V\requirements.txt"
-python "$V\analyse_v2.2.py" --help
+python "$V\analyse_v2.3.py" --help
 ```
 
 ### Trin 1. Eksportér fra HAFAS
 
-Følg [eksportvejledning_HAFAS.md](../vejledning/eksportvejledning_HAFAS.md). Pr. periode skal du have to filer, `List.csv` (turliste, med kolonnen `Retningsflag`) og `Details.csv` (GPS-pings og stop pr. tur). Læg dem fx i `<projektmappe>\data_A\` og `<projektmappe>\data_B\`. Har du kun én periode, bruges kun A.
+Følg [eksportvejledning_HAFAS.md](../vejledning/eksportvejledning_HAFAS.md) (Arkiv, filtre, CSV-eksport med "Alle kolonner", "Tur-detaljer" og "med trackpoints", men ikke "kun med optimerede trackpoints"). Pr. periode skal du have to filer, `List.csv` (turliste, med kolonnen `Retningsflag`) og `Details.csv` (GPS-pings og stop pr. tur); HAFAS leverer dem i én zip-fil. Læg dem fx i `<projektmappe>\data_A\` og `<projektmappe>\data_B\`. Har du kun én periode, bruges kun A.
 
 ### Trin 2. Kopiér config-eksemplet
 
@@ -189,7 +190,7 @@ Grovfilteret bruger to stop pr. retning: **start-stoppet** og **slut-stoppet**. 
 
 ```powershell
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-python "$V\analyse_v2.2.py" --config "$P\min_config.yaml" --list-stops |
+python "$V\analyse_v2.3.py" --config "$P\min_config.yaml" --list-stops |
     Where-Object { $_ -notmatch 'Pegeredskab' } |
     Out-File "$P\stopnavne.txt" -Encoding utf8
 ```
@@ -224,7 +225,7 @@ Eksempler med 1, 2 og mange punkter: afsnit 5.
 ### Trin 5. Prøvekørsel
 
 ```powershell
-python "$V\analyse_v2.2.py" --config "$P\min_config.yaml" --max-trips 300 --debug --output-dir "$P\prove"
+python "$V\analyse_v2.3.py" --config "$P\min_config.yaml" --max-trips 300 --debug --output-dir "$P\prove"
 ```
 
 `--max-trips 300` læser kun de første ca. 600.000 rækker af `Details.csv` (300 ture * `max_trips_rows_per_trip`, standard 2000) og behandler højst 300 ture. Resultatet er kun en prøve på, at config virker. `--debug` gemmer ekstra filer (`debug_phase1_trips_A.csv` m.fl.).
@@ -242,8 +243,8 @@ Ret config, og kør prøven igen, til det ser rigtigt ud.
 Kør hver periode for sig, med hver sin output-mappe (en ny kørsel i samme mappe overskriver filerne):
 
 ```powershell
-python "$V\analyse_v2.2.py" --config "$P\min_config.yaml" --period A --output-dir "$P\ud_A"
-python "$V\analyse_v2.2.py" --config "$P\min_config.yaml" --period B --output-dir "$P\ud_B"
+python "$V\analyse_v2.3.py" --config "$P\min_config.yaml" --period A --output-dir "$P\ud_A"
+python "$V\analyse_v2.3.py" --config "$P\min_config.yaml" --period B --output-dir "$P\ud_B"
 ```
 
 (Uden `--period` kører både A og B efter hinanden i samme kørsel og samme output-mappe.) Ca. 4-8 min og højst ca. 1,7 GB RAM pr. periode ved ca. 9 mio. rækker (afsnit 2). Exit-kode 0 = færdig, 1 = fejl eller ingen resultater. `result.csv` fra A og B har de samme kolonner og kan sættes sammen under hinanden; kolonnen `Periode` skelner dem.
@@ -255,7 +256,7 @@ Læs `kvalitet.md` i hver output-mappe, før tallene bruges (afsnit 7).
 Kræver `result.csv` og `segmenter.csv` (kør trin 6 med `--export-segments`) i output-mappen for A og evt. B.
 
 ```powershell
-python "$V\turtabel.py" --config "$P\min_config.yaml" --a "$P\ud_A" --b "$P\ud_B" --out "$P\ud"     # uden --b: kun én periode
+python "$V\turtabel_v1.2.py" --config "$P\min_config.yaml" --a "$P\ud_A" --b "$P\ud_B" --out "$P\ud"     # uden --b: kun én periode
 ```
 
 Skriver tre filer (ca. 10 s på Kvaglundvej). Ingen beregning ændres; tallene er dem, analysen har regnet.
@@ -272,7 +273,7 @@ Kræver `segmenter.csv`, som hovedværktøjet skriver med `--export-segments` (p
 2. Kør:
 
 ```powershell
-python "$V\analyse_v2.2.py" --config "$P\min_config.yaml" --period A --output-dir "$P\ud_A" --export-segments
+python "$V\analyse_v2.3.py" --config "$P\min_config.yaml" --period A --output-dir "$P\ud_A" --export-segments
 python "$V\komfort_v1.1.py" --segments "$P\ud_A\segmenter.csv" --config "$P\min_config.yaml" --out "$P\ud_A\komfort.csv"
 ```
 
@@ -355,7 +356,7 @@ En config med den gamle form (`komfort: fra/til` og `elementer:` øverst) er én
 
 ### Kryds: køretid pr. stykke i én retning
 
-Til køretid gennem et kryds bruges kun trin 3, 5, 6 og 6b samt kryds-rapporten: analysen, `turtabel.py` og `rapport\lav_kryds_rapport.py`. Komfort, zonetid og strækningsrapporten (trin 7-9) antager en ret strækning og bruges ikke.
+Til køretid gennem et kryds bruges kun trin 3, 5, 6 og 6b samt kryds-rapporten: analysen, `turtabel_v1.2.py` og `rapport\lav_kryds_rapport.py`. Komfort, zonetid og strækningsrapporten (trin 7-9) antager en ret strækning og bruges ikke.
 
 **Den nemme vej:** opret mappen med `ny_analyse.bat`, sæt `analysetype: kryds` i `config.yaml`, slet sektionerne `straekninger` og `komfort`, og udfyld punkter, `point_order`, `distances` og `stops` for din retning (eksempel C nederst i `config.yaml`). Vælg så 1 (stopnavne og kontrolkort; OBS-linjen siger, om din retning er retning 1 eller 2 i data), 2 (prøve på 2000 ture) og 3 (analyse, turtabel og kryds-rapport i `resultat\kryds_rapport.html`). Tjekket afviser en kryds-config med `straekninger`, `komfort`, `zonetid` eller `elementer`. En config uden `analysetype` og uden de sektioner (som eksemplet herunder) regnes også som kryds. Trinene og kommandoerne bag står herunder.
 
@@ -397,13 +398,13 @@ rapport:
 ```
 
 ```powershell
-python "$V\analyse_v2.2.py" --config "$P\config.yaml" --period A --max-trips 2000 --output-dir "$P\proeve"     # prøve
-python "$V\analyse_v2.2.py" --config "$P\config.yaml" --period A --output-dir "$P\ud_A" --export-segments
-python "$V\turtabel.py" --config "$P\config.yaml" --a "$P\ud_A" --out "$P\ud"
+python "$V\analyse_v2.3.py" --config "$P\config.yaml" --period A --max-trips 2000 --output-dir "$P\proeve"     # prøve
+python "$V\analyse_v2.3.py" --config "$P\config.yaml" --period A --output-dir "$P\ud_A" --export-segments
+python "$V\turtabel_v1.2.py" --config "$P\config.yaml" --a "$P\ud_A" --out "$P\ud"
 python "$V\rapport\lav_kryds_rapport.py" --config "$P\config.yaml" --turtabel "$P\ud\turtabel.csv" --out "$P\ud\kryds_rapport.html"
 ```
 
-Før/efter: tilføj periode B under `periods:` og `data: Periode_B` (egen eksport, eller samme filer, hvis én eksport dækker begge perioder: perioderne skilles på datoerne), kør analysen også med `--period B --output-dir "$P\ud_B" --export-segments`, og giv `turtabel.py` begge mapper (`--a` og `--b`). `overblik.md` og kryds-rapporten viser så før og efter.
+Før/efter: tilføj periode B under `periods:` og `data: Periode_B` (egen eksport, eller samme filer, hvis én eksport dækker begge perioder: perioderne skilles på datoerne), kør analysen også med `--period B --output-dir "$P\ud_B" --export-segments`, og giv `turtabel_v1.2.py` begge mapper (`--a` og `--b`). `overblik.md` og kryds-rapporten viser så før og efter.
 
 **Kryds-rapporten** (`kryds_rapport.html`, én fil, kan mailes og åbnes uden internet) har vælgere for retning, stykke, rute (alle ruter eller én ad gangen) og dage (alle dage, hverdage, weekend og helligdage; dagtypen kommer fra turtabellen), nøgletal (median, halvdelen af turene, antal ture og ved før/efter ændringen), median køretid pr. time med bånd for halvdelen af turene, en tabel pr. planlagt tur (turnummeret fra `List.csv`, dvs. samme afgang hver dag, med klokkeslæt ved første punkt, rute, median og antal kørsler) og en tabel over alle stykker. **Ingen skjult filtrering:** standard er hverdage (det typiske døgn med flest passagerer og mest trafik), og det står i titlen og ved nøgletallene; weekend og helligdage eller alle dage vælges med knappen. Ture med dårlige data (et punkt matchet til en stop-række eller langt fra GPS) er fravalgt, og antal og andel står i en OBS-linje øverst. Intet andet fjernes: timer med under 20 ture har en hul markør, planlagte ture med under 10 kørsler er markeret "få kørsler", og afsnittet "Datagrundlag" viser antal ture pr. time, så et skævt datagrundlag ses. Helligdage er de datoer, der står i `udvalg.helligdage` i config (de beregnes ikke). Kun aggregerede tal; ingen tur-id.
 
@@ -471,7 +472,7 @@ Et komplet eksempel med otte punkter og fire køretider: `eksempler\config_kvagl
 
 ## 5b. Sektionerne `elementer`, `udvalg`, `zonetid` og `rapport`
 
-Disse læses af `zonetid.py` og `rapport\`. `analyse_v2.2.py` kender dem ikke og skriver en **harmløs advarsel** ("ukendte nøgler i config ignoreres: elementer, udvalg, zonetid, rapport"). Alle nøgler og standardværdier står i `config_eksempel.yaml`; et udfyldt eksempel er `eksempler\config_kvaglundvej.yaml`.
+Disse læses af `zonetid.py` og `rapport\`. `analyse_v2.3.py` kender dem ikke og skriver en **harmløs advarsel** ("ukendte nøgler i config ignoreres: elementer, udvalg, zonetid, rapport"). Alle nøgler og standardværdier står i `config_eksempel.yaml`; et udfyldt eksempel er `eksempler\config_kvaglundvej.yaml`.
 
 ```yaml
 elementer:                      # påkrævet for zonetid: navn, type (bump / indsnævring / andet), lat, lon
@@ -502,6 +503,31 @@ Flere strækninger: `straekninger:` (liste med `id`, `navn`, `fra`, `til`, `elem
 
 Elementerne skal ligge på linjen fra `komfort.fra` til `komfort.til` (højst `komfort.korridor_sideafstand_m` fra den). Udvalget af ture til zonetid og rapport er altid: tom `Log`, ingen `stoprække_` i `Flag`, komfort `status = ok`, plus `dagtype`.
 
+## 5c. Andre kolonnenavne: sektionen `kolonner`
+
+Har dine filer ikke HAFAS' kolonnenavne (anden eksport eller HAFAS-version), så skriv navnene under `kolonner:`. Nøglen er værktøjets navn (HAFAS'), værdien navnet i din fil. Skriv kun de kolonner, der hedder noget andet; uden sektionen bruges HAFAS-navnene. `analyse_v2.3.py`, `turtabel_v1.2.py`, `skabeloner\forbered.py` og `skabeloner\tjek_config.py` læser sektionen; outputfilerne har altid HAFAS-navnene (fx `Turreference` i `result.csv`), så resten af kæden er uændret.
+
+```yaml
+kolonner:
+  details:                                  # Details.csv
+    Turreference: "TripRef"
+    Stop-navn: "StopName"
+    Stop-nummer: "StopNo"
+    Breddegrad (PLANLAGT): "Latitude"
+    Længdegrad (PLANLAGT): "Longitude"
+    Projektion: "Projection"                # valgfri
+  list:                                     # List.csv
+    Turnummer: "TripRef"                    # tur-nøglen: samme værdier som Turreference i Details.csv
+    Retningsflag: "Direction"
+    Køredag: "OperatingDay"                 # valgfri
+    Turnummer (planlagt): "PlannedTripNo"   # valgfri; HAFAS: den anden kolonne, der hedder Turnummer
+    Rute nr.: "RouteNo"                     # valgfri; HAFAS: Rute nr., ellers Rute
+date_columns: ["ArrivalDate"]               # dato og tid: prioriteret liste, ikke under kolonner:
+time_columns: ["ArrivalTime"]
+```
+
+`tjek_config.py` (valg 7 i `koer_analyse.bat`, og før valg 1-4) læser første række i hver datafil og siger, hvilke påkrævede kolonner der mangler i hvilken fil, viser filens kolonner og foreslår det nærmeste navn. En nøgle, værktøjet ikke kender, et navn, der ikke findes i filen, og en kolonne, der ville blive brugt til to ting (samme navn ved to nøgler, et navn, der er en anden af værktøjets kolonner, eller en dato- eller tidskolonne), er fejl; to kolonner må gerne bytte navn. Mapper du en valgfri kolonne, skal den findes. Mapper du `Turnummer`, så skriv også `Turnummer (planlagt)`, hvis filen har det planlagte turnummer; ellers er det tomt i turtabellen. Mappingen gælder kun navne; værdierne skal have samme format som i HAFAS ([eksportvejledning_HAFAS.md](../vejledning/eksportvejledning_HAFAS.md), afsnit 3 og 4). Afprøvet på Kvaglundvej-data med omdøbte kolonner: samme `result.csv`, `segmenter.csv`, kvalitetsfiler, turtabel og stoppesteder som med HAFAS-navnene.
+
 ## 6. Output
 
 Skrives i output-mappen (mappen for `data: output` i config, eller `--output-dir`). Alle CSV-filer er `;`-separerede, UTF-8, decimalpunktum.
@@ -517,8 +543,8 @@ Skrives i output-mappen (mappen for `data: output` i config, eller `--output-dir
 | `analyse_log.txt` | Konsol-loggen. |
 | `segmenter.csv` | Kun med `--export-segments`. Pings i hver turs segment (se nedenfor). |
 | `komfort.csv` | Kun efter `komfort_v1.1.py` (eller `komfort_v1.0.py`). Én række pr. tur (se nedenfor). Ved flere strækninger `komfort_<id>.csv`. |
-| `turtabel.csv` | Kun efter `turtabel.py` (trin 6b): én række pr. tur fra A og B (se nedenfor). UTF-8 med BOM, så Excel viser æ, ø og å. |
-| `overblik.csv`, `overblik.md` | Kun efter `turtabel.py`: køretid pr. stykke, `Stykke;Retning;Periode;Time;n;p25;median;p75` (`Time` = `alle` eller 0-23). |
+| `turtabel.csv` | Kun efter `turtabel_v1.2.py` (trin 6b): én række pr. tur fra A og B (se nedenfor). UTF-8 med BOM, så Excel viser æ, ø og å. |
+| `overblik.csv`, `overblik.md` | Kun efter `turtabel_v1.2.py`: køretid pr. stykke, `Stykke;Retning;Periode;Time;n;p25;median;p75` (`Time` = `alle` eller 0-23). |
 | `zonetid.json`, `zonetid.md` | Kun efter `zonetid.py`: gennemsnitlig tid pr. zone før og efter, ekstra tid pr. element som interval, for ture uden standsning ved stop (nøglen `uden stop`) / alle ture og retning 1 / 2 / begge. |
 | `rapportdata.json`, `rapport.html` | Kun efter `rapport\lav_rapportdata_v1.3.py` (eller v1.2/v1.1) og `byg_rapport.py`: aggregerede tal og den færdige rapport. Felterne står øverst i beregningsfilen. |
 | `debug_*.csv`, `inspect\` | Kun med `--debug`, `--inspect-trip <Turreference>` eller `--inspect-n <N>`: mellemresultater pr. fase. |
@@ -632,7 +658,7 @@ Fra [CHANGELOG.md](CHANGELOG.md) ("bevidst ikke ændret") og et review af oprens
 7. **Luftlinje og rette linjer.** Afstande er haversine-afstande. Komfort-trinnet projicerer på den rette linje fra `fra` til `til`, så buede strækninger egner sig ikke.
 8. **Ture kasseres ikke for stor afstand.** En tur, hvor det nærmeste ping ligger over 200 m fra et punkt, beholdes med `Log`-tekst og flag.
 9. **Punkt-søgningen er enkel.** Rækkefølgetjekket og "fatale" fejl kan i praksis ikke udløses, så en forkert `point_order` opdages ikke automatisk (afsnit 4, trin 4). Tælleren for tidlig afbrydelse af søgningen tæller samlet, ikke i træk.
-10. **Kun periode A og B** og ingen kolonnemapping (kolonnenavnene står i `COLUMNS` i koden). Store filer: `analyse_v2.2.py` holder kun hver turs rækker mellem de to stop (+ `buffer_rows`) i hukommelsen, så RAM afhænger af, hvor langt fra hinanden stoppene ligger, ikke af filens størrelse alene (afsnit 2).
+10. **Kun periode A og B.** Kolonnemapping (`kolonner:`, afsnit 5c) dækker kun kolonnenavne: værdierne skal have samme format som i HAFAS (fx datoer som ÅÅÅÅ-MM-DD, `Retningsflag` 1 og 2, GPS-pings som `Pegeredskab N` i stopnavnet; præfikset kan ændres med `ping_prefix`). Store filer: `analyse_v2.3.py` holder kun hver turs rækker mellem de to stop (+ `buffer_rows`) i hukommelsen, så RAM afhænger af, hvor langt fra hinanden stoppene ligger, ikke af filens størrelse alene (afsnit 2).
 11. **Komfort.** Kun ture med fuld passage og uden huller over `max_hul_s` indgår. En større `korridor_margin_m` kan udelukke flere ture med pause lige uden for strækningen (3A: margin 60 m gav 33 mod 2 ture med `hul_over_max` i periode A, alle i retning 1); sammenlign derfor andelen af `ufuldstændig` pr. periode og retning.
 12. **Små uregelmæssigheder.** Hjælpeteksten (`--help`) og filernes docstrings nævner stadig `analyse_v2.0.py`. Hvis ingen tur i `Details.csv` matcher `List.csv`, stopper v2.1 med en Python-fejl (`ValueError: cannot concatenate unaligned mixed dimensional NDFrame objects`) i stedet for en dansk besked; årsagen står i linjen `ingen_retningsflag: N` lige over.
 
@@ -657,7 +683,7 @@ Sæson og andre forskelle mellem perioderne er ikke en begrænsning ved værktø
 
 ```powershell
 $env:PYTHONUTF8 = "1"
-python -m pytest "$V\tests" -q                  # 131 tests (kræver pytest)
+python -m pytest "$V\tests" -q                  # 145 tests (kræver pytest)
 # eller uden pytest, én fil ad gangen:
 python "$V\tests\test_v2.py"                   # 11 tests (mod analyse_v2.2.py)
 python "$V\tests\test_komfort.py"              # 13 tests (komfort_v1.0)
@@ -671,6 +697,7 @@ python "$V\tests\test_rapport_v12.py"          # 6 tests: v1.2 = v1.1 i standard
 python "$V\tests\test_konklusioner_html.py"     # 7 tests: konklusionsfilerne tjekkes (ugyldige afvises), html og md laves igen, browsertest
 python "$V\tests\test_lav_konklusion.py"        # 4 tests: rapportdata/overblik -> konklusionsfil med kendte tal; må ikke overskrive
 python "$V\tests\test_vejkort.py"              # 4 tests: OSM-udtræk (uden net), nye forsøg ved 5xx, genbrug af kortfilen, vejkort i browser
+python "$V\tests\test_kolonnemapping.py"       # 14 tests: omdøbte kolonner + kolonner: = samme output (analyse_v2.3, turtabel_v1.2, forbered); manglende, forkerte og ukendte navne giver dansk besked (også tjek_config)
 ```
 
 Hver linje skrives `PASS`/`OK`, og til sidst står antallet bestået; exit-kode 0 = alle bestået. `test_rapport.py` indeholder en browsertest (Edge eller Chromium via `playwright`); uden `playwright` springes den over med besked, og de øvrige tests kører. `ANALYSE_FILE` kan sættes til en anden version af hovedværktøjet (standard `analyse_v2.2.py`; `set ANALYSE_FILE=analyse_v2.1.py` tester den forrige).
@@ -683,13 +710,13 @@ Nye tests skal følge samme mønster: byg en lille konstrueret tur (se `tests\sy
 |---|---|
 | `FEJL [sektion > felt] ...` fra `koer_analyse.bat` før et trin | Tjekket af `config.yaml` (`skabeloner\tjek_config.py`) fandt en fejl. Linjen under (`Gør:`) siger, hvad du skal rette. Kør valg 7 for at tjekke igen uden at køre noget. `ADVARSEL` stopper ikke kørslen. |
 | `kontrolkort.html` viser kun punkterne | OpenStreetMap (Overpass) svarede ikke, eller der er intet net. Vælg 7 senere for at prøve igen; punkterne og koordinaterne kan stadig tjekkes. |
-| `FEJL: Kolonne-/filtjek fejlede ...` | En påkrævet kolonne mangler i eksporten. Se [eksportvejledning_HAFAS.md](../vejledning/eksportvejledning_HAFAS.md), afsnit 6. |
+| `FEJL: Kolonne-/filtjek fejlede ...` | En påkrævet kolonne mangler i eksporten, eller den hedder noget andet. Kør `tjek_config.py` (valg 7): det viser filens kolonner og nærmeste navn. Ret eksporten, eller skriv navnene under `kolonner:` (afsnit 5c). Se [eksportvejledning_HAFAS.md](../vejledning/eksportvejledning_HAFAS.md), afsnit 6. |
 | `FEJL: Config-fil ikke fundet` / `Sektionen 'stops' mangler` / `Punkt ... mangler lat eller lon` | Config-fejl; beskeden står på dansk og siger hvad der mangler. |
 | `ADVARSEL: ukendte nøgler i config ignoreres` | Stavefejl i en config-nøgle. |
 | `Ingen resultater genereret!` (exit 1) | Alle ture blev kasseret. Læs `kvalitet.md`: oftest forkerte `stops` eller `Turnummer`/`Turreference`-nøgle. |
 | `--list-stops` viser 0 stopnavne | Filen blev ikke fundet (se advarslen `Fil ikke fundet`). |
 | `UnicodeEncodeError` ved udskrift af æøå | Sæt `PYTHONUTF8=1`, og skriv output til fil. |
-| `MemoryError` eller maskinen går i stå under indlæsning | For mange rækker mellem de to stop (afsnit 2). Brug `analyse_v2.2.py` (ikke v2.1), vælg stop tættere på strækningen, eller eksportér en kortere periode. |
+| `MemoryError` eller maskinen går i stå under indlæsning | For mange rækker mellem de to stop (afsnit 2). Brug `analyse_v2.3.py` eller v2.2 (ikke v2.1), vælg stop tættere på strækningen, eller eksportér en kortere periode. |
 
 ## 11. Version, ændringer og fletning af opdateringer
 

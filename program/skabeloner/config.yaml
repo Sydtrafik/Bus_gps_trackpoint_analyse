@@ -139,6 +139,28 @@ rapport:
     bumptype: ""                 # <-- UDFYLD, fx "Cirkelbump" (se vejledning\kilder\bumptyper\); "(antaget)", hvis den ikke er opmålt
     andre_foranstaltninger: ""   # <-- UDFYLD, fx "2 indsnævringer, anlagt samtidig med bumpene"
 
+# ------------------------------------------------------------------------------
+# 10. KOLONNENAVNE [KAN SLETTES]. Kun hvis dine filer ikke har HAFAS' kolonnenavne (anden eksport eller
+#     HAFAS-version). Venstre side er værktøjets navn (HAFAS), højre side navnet i din fil. Skriv kun de
+#     kolonner, der hedder noget andet. Valg 7 i koer_analyse.bat viser, hvilke kolonner der mangler, og
+#     hvad filen har. Dato og tid: se date_columns og time_columns i program\config_eksempel.yaml.
+#     Fjern # foran de linjer, du bruger (og foran kolonner:, details: og list:).
+# ------------------------------------------------------------------------------
+# kolonner:
+#   details:                              # Details.csv
+#     Turreference: "TripRef"
+#     Stop-navn: "StopName"
+#     Stop-nummer: "StopNo"
+#     Breddegrad (PLANLAGT): "Latitude"
+#     Længdegrad (PLANLAGT): "Longitude"
+#     Projektion: "Projection"            # valgfri
+#   list:                                 # List.csv
+#     Turnummer: "TripRef"                # samme værdier som Turreference i Details.csv
+#     Retningsflag: "Direction"
+#     Køredag: "OperatingDay"             # valgfri
+#     Turnummer (planlagt): "PlannedTripNo"   # valgfri: planlagt turnummer (HAFAS: den anden Turnummer); skriv den, hvis du mapper Turnummer
+#     Rute nr.: "Route"                   # valgfri (HAFAS: Rute nr. eller Rute)
+
 # ==============================================================================
 # EKSEMPLER (kun til at kopiere fra; alt herunder er kommentarer).
 #

@@ -14,9 +14,10 @@ set "VAERKTOEJ=__VAERKTOEJ__"
 
 rem ---- herunder skal intet rettes ----------------------------------------------
 rem Programmerne, kæden kalder (ét sted: en ny version af et program rettes kun her).
-set "ANALYSE=analyse_v2.2.py"
+rem analyse_v2.3 og turtabel_v1.2 læser kolonner: i config.yaml (andre kolonnenavne end HAFAS'); den kommer med i config_beregnet.yaml.
+set "ANALYSE=analyse_v2.3.py"
 set "KOMFORT=komfort_v1.1.py"
-set "TURTABEL=turtabel.py"
+set "TURTABEL=turtabel_v1.2.py"
 set "ZONETID=zonetid.py"
 rem Rapportdata v1.3 regner også standsning ved stop (standsning_v1.0.py) ud fra segmenter.csv og rapport.stoppesteder: intet eget trin.
 set "RAPPORTDATA=rapport\lav_rapportdata_v1.3.py"

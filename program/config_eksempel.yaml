@@ -1,12 +1,12 @@
 # ==============================================================================
-# config_eksempel.yaml - kommenteret eksempel til analyse_v2.2.py (+ komfort, zonetid, rapport)
+# config_eksempel.yaml - kommenteret eksempel til analyse_v2.3.py (+ komfort, zonetid, rapport)
 #
 # Alle nøgler med "standard" nedenfor er VALGFRIE: mangler de, bruges standardværdien
 # (= den værdi v1 faktisk brugte) og værdien skrives i loggen ved kørslens start.
 # Kopiér filen, ret punkter/stop/perioder og kør:
-#     python analyse_v2.2.py --config min_config.yaml --list-stops      (find stop-navne)
-#     python analyse_v2.2.py --config min_config.yaml --max-trips 300 --debug   (hurtig prøve)
-#     python analyse_v2.2.py --config min_config.yaml --period A
+#     python analyse_v2.3.py --config min_config.yaml --list-stops      (find stop-navne)
+#     python analyse_v2.3.py --config min_config.yaml --max-trips 300 --debug   (hurtig prøve)
+#     python analyse_v2.3.py --config min_config.yaml --period A
 # Et udfyldt eksempel med alle sektioner: eksempler/config_kvaglundvej.yaml.
 # ==============================================================================
 
@@ -118,6 +118,28 @@ time_columns:                  # standard (som vist)
   - "Afgangs-tid (REALTID) (+sekunder)"
   - "Tid (PLANLAGT)"
 
+# Kolonnenavne (valgfri; analyse_v2.3.py, turtabel_v1.2.py, forbered.py og tjek_config.py). Kun hvis dine filer
+# ikke har HAFAS' kolonnenavne. Nøglen er værktøjets (HAFAS') navn, værdien navnet i din fil; skriv kun dem, der
+# hedder noget andet. Uden sektionen bruges HAFAS-navnene (som her til venstre). Output har altid HAFAS-navnene
+# (fx Turreference i result.csv). Dato og tid sættes med date_columns og time_columns ovenfor.
+# Påkrævet i Details: Turreference, Stop-navn, Stop-nummer, Breddegrad (PLANLAGT), Længdegrad (PLANLAGT);
+# i List: Turnummer, Retningsflag. Valgfri: Projektion, Køredag, Turnummer (planlagt), Rute nr.
+# tjek_config.py (valg 7 i koer_analyse.bat) siger, hvilke kolonner der mangler i hvilken fil, og viser filens.
+# kolonner:
+#   details:
+#     Turreference: "TripRef"
+#     Stop-navn: "StopName"
+#     Stop-nummer: "StopNo"
+#     Breddegrad (PLANLAGT): "Latitude"
+#     Længdegrad (PLANLAGT): "Longitude"
+#     Projektion: "Projection"
+#   list:
+#     Turnummer: "TripRef"                     # tur-nøglen: samme værdier som Turreference i Details
+#     Retningsflag: "Direction"
+#     Køredag: "OperatingDay"
+#     Turnummer (planlagt): "PlannedTripNo"    # HAFAS: den anden Turnummer; skriv den, hvis du mapper Turnummer
+#     Rute nr.: "RouteNo"                      # HAFAS: Rute nr., ellers Rute
+
 # Sanity-tjek af punkternes koordinater (advarsel ved tastefejl). Standard dækker Danmark.
 lat_range: [53, 58]            # standard
 lon_range: [7, 14]             # standard
@@ -137,7 +159,7 @@ export_segments: false         # standard
 # ==============================================================================
 # KOMFORT (komfort_v1.0.py) - alle nøgler valgfri; mangler de, bruges standardværdien.
 #     python komfort_v1.0.py --segments <segmenter.csv> --config min_config.yaml --out komfort.csv
-# Input er segmenter.csv fra analyse_v2.2.py (export_segments: true). Punkterne læses fra points: ovenfor.
+# Input er segmenter.csv fra analyse_v2.3.py (export_segments: true). Punkterne læses fra points: ovenfor.
 # Alle mål beregnes på strækningen fra->til (position s = meter fra 'fra' langs den rette linje).
 # OBS: standardværdierne fra/til (p1/p5) skal rettes, hvis dine punkter hedder noget andet (her p1 og p2).
 # ==============================================================================
@@ -164,7 +186,7 @@ komfort:
 
 # ==============================================================================
 # ELEMENTER, UDVALG, ZONETID og RAPPORT - bruges af zonetid.py og rapport\lav_rapportdata.py.
-# analyse_v2.2.py kender ikke disse nøgler og skriver en harmløs advarsel
+# analyse_v2.3.py kender ikke disse nøgler og skriver en harmløs advarsel
 # "ukendte nøgler i config ignoreres: elementer, udvalg, zonetid, rapport".
 # Udfyldt eksempel: eksempler/config_kvaglundvej.yaml.
 # ==============================================================================
